@@ -1,0 +1,9 @@
+05-monotonic-stack.js: Unexpected token '{'
+06-hash-table.js: Invalid shorthand property initializer
+10-heap.js: comparisonCount is not defined
+11-graph-traversal.js: r is not defined
+12-graph-advanced.js: weight is not defined
+13-union-find-trie.js: Unexpected token '}'
+14-backtracking.js: Invalid or unexpected token
+15-greedy-intervals.js: appetites is not iterable
+16-dp.js: j is not defined

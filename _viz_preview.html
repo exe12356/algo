@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="./shared/css/tokens.css" />
+<link rel="stylesheet" href="./shared/css/base.css" />
+<link rel="stylesheet" href="./shared/css/visualizers.css" />
+<style>
+  body { margin: 0; padding: 12px; background: var(--bg-page); font-family: var(--font-sans); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cell { min-width: 0; }
+  .cell h4 { margin: 2px 0 5px; font-size: 12px; color: var(--text-secondary); }
+  svg.viz-svg { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="row" id="grid"></div>
+<script type="module">
+import { render as renderTree } from "./shared/js/visualizers/tree.js";
+import { render as renderGraph } from "./shared/js/visualizers/graph.js";
+import { render as renderMatrix } from "./shared/js/visualizers/matrix-dp.js";
+
+const scenes = [];
+
+/* 1. 二叉树 + 调用栈 */
+const bst = [
+  { id: "8", label: "8", parentId: null, state: "active", badge: "root" },
+  { id: "4", label: "4", parentId: "8", side: "left", state: "done" },
+  { id: "12", label: "12", parentId: "8", side: "right", state: "idle" },
+  { id: "2", label: "2", parentId: "4", side: "left", state: "done" },
+  { id: "6", label: "6", parentId: "4", side: "right", state: "done", edgeLabel: "右" },
+  { id: "10", label: "10", parentId: "12", side: "left" },
+  { id: "14", label: "14", parentId: "12", side: "right" },
+  { id: "1", label: "1", parentId: "2", side: "left" },
+  { id: "3", label: "3", parentId: "2", side: "right" },
+  { id: "5", label: "5", parentId: "6", side: "left" },
+  { id: "7", label: "7", parentId: "6", side: "right" },
+];
+scenes.push({
+  title: "1. 二叉树 BST + 调用栈/输出侧栏",
+  render: (svg) => renderTree(svg, {
+    type: "tree", nodes: bst,
+    sidePanel: [
+      { title: "调用栈 Call Stack", items: ["inorder(8)", "inorder(4)", "inorder(2)"] },
+      { title: "输出序列", items: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14] },
+    ],
+  }),
+});
+
+/* 2. Trie */
+const trie = [
+  { id: "root", label: "•", parentId: null, badge: "root" },
+  { id: "a", label: "a", parentId: "root", side: "child", edgeLabel: "a", badge: "end" },
+  { id: "b", label: "b", parentId: "root", side: "child", edgeLabel: "b" },
+  { id: "ap", label: "p", parentId: "a", side: "child", edgeLabel: "p" },
+  { id: "app", label: "p", parentId: "ap", side: "child", edgeLabel: "p", badge: "end", state: "active" },
+  { id: "apx", label: "x", parentId: "ap", side: "child", edgeLabel: "x" },
+  { id: "ba", label: "a", parentId: "b", side: "child", edgeLabel: "a" },
+  { id: "bat", label: "t", parentId: "ba", side: "child", edgeLabel: "t", badge: "end" },
+  { id: "bad", label: "d", parentId: "ba", side: "child", edgeLabel: "d", state: "error" },
+];
+scenes.push({
+  title: "2. Trie 多叉树（边标字母）",
+  render: (svg) => renderTree(svg, {
+    type: "tree", nodes: trie,
+    sidePanel: [
+      { title: "当前路径 path", items: ["a", "p", "p"] },
+      { title: "匹配结果", items: ["app", "bat"] },
+    ],
+  }),
+});
+
+/* 3. 堆 + 底层数组 */
+const heap = [];
+for (let i = 0; i < 15; i += 1) {
+  heap.push({
+    id: "h" + i,
+    label: String(15 - i),
+    parentId: i === 0 ? null : "h" + Math.floor((i - 1) / 2),
+    side: i === 0 ? undefined : i % 2 === 1 ? "left" : "right",
+    state: i === 0 ? "swap" : i < 7 ? "done" : "idle",
+    badge: i === 0 ? "堆顶" : "[" + i + "]",
+  });
+}
+scenes.push({
+  title: "3. 大顶堆 + 底层数组侧栏",
+  render: (svg) => renderTree(svg, {
+    type: "tree", nodes: heap,
+    sidePanel: [{ title: "底层数组 heap[]", items: [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1] }],
+  }),
+});
+
+/* 4. 图 node-link */
+const gNodes = [
+  { id: "A", label: "A", x: 10, y: 20, state: "done", badge: "dist=0" },
+  { id: "B", label: "B", x: 42, y: 8, state: "active", badge: "dist=4" },
+  { id: "C", label: "C", x: 78, y: 22, badge: "dist=6" },
+  { id: "D", label: "D", x: 28, y: 52, state: "swap", badge: "dist=7" },
+  { id: "E", label: "E", x: 62, y: 58, state: "error", badge: "dist=9" },
+  { id: "F", label: "F", x: 88, y: 74, badge: "dist=12" },
+  { id: "G", label: "G", x: 35, y: 84, badge: "dist=14" },
+];
+const gEdges = [
+  { from: "A", to: "B", weight: 4, state: "active" },
+  { from: "B", to: "A", weight: 4, state: "active" },
+  { from: "A", to: "D", weight: 7 },
+  { from: "B", to: "C", weight: 2, state: "done" },
+  { from: "D", to: "E", weight: 3 },
+  { from: "E", to: "C", weight: 1, state: "done" },
+  { from: "C", to: "F", weight: 6 },
+  { from: "E", to: "F", weight: 5 },
+  { from: "D", to: "G", weight: 2 },
+  { from: "F", to: "F", weight: 2 },
+];
+scenes.push({
+  title: "4. Dijkstra 有向带权图（双向边弯折 + 自环）",
+  render: (svg) => renderGraph(svg, {
+    type: "graph", mode: "node-link", directed: true, nodes: gNodes, edges: gEdges,
+    sidePanel: [
+      { title: "优先队列 PQ", items: ["(0, A)", "(4, B)", "(6, C)"] },
+      { title: "dist 表", items: ["A=0", "B=4", "C=6", "D=7", "E=9", "F=12", "G=14"] },
+    ],
+  }),
+});
+
+/* 5. 图 grid */
+const pattern = [
+  [1, 1, 0, 0, 1, 0],
+  [1, 1, 0, 1, 1, 0],
+  [0, 0, 1, 1, 0, 0],
+  [1, 0, 1, 0, 0, 1],
+  [1, 0, 0, 0, 1, 1],
+  [0, 0, 1, 1, 0, 0],
+];
+const grid = pattern.map((row, r) => row.map((v, c) => ({
+  value: v === 0 ? "水" : "陆",
+  state: v === 0 ? "idle" : (r + c) % 4 === 0 ? "done" : (r + c) % 4 === 1 ? "active" : "swap",
+})));
+scenes.push({
+  title: "5. 岛屿数量（grid 模式）",
+  render: (svg) => renderGraph(svg, {
+    type: "graph", mode: "grid", grid,
+    sidePanel: [{ title: "DFS 栈", items: ["(0,0)", "(0,1)", "(1,1)"] }],
+  }),
+});
+
+/* 6. Matrix DP */
+const cells = [];
+for (let r = 0; r <= 4; r += 1) {
+  const row = [];
+  for (let c = 0; c <= 5; c += 1) {
+    row.push({
+      value: r === 0 || c === 0 ? 0 : (r * c * 2) % 13,
+      state: r === 3 && c === 4 ? "active" : r < 3 ? "done" : r === 3 ? "swap" : "idle",
+    });
+  }
+  cells.push(row);
+}
+scenes.push({
+  title: "6. 0-1 背包二维 DP（公式 + 依赖箭头）",
+  render: (svg) => renderMatrix(svg, {
+    type: "matrix-dp",
+    colHeaders: ["0", "1", "2", "3", "4", "5"],
+    rowHeaders: ["物品0", "物品1", "物品2", "物品3", "物品4"],
+    cells,
+    currentCell: { row: 3, col: 4 },
+    dependencies: [
+      { row: 2, col: 4, label: "dp[i-1][j]" },
+      { row: 2, col: 2, label: "不含 / 含物品 3" },
+      { row: 3, col: 3, label: "dp[i][j-1]" },
+    ],
+    formulaText: "dp[3][4] = max(dp[2][4], dp[2][2] + w[3]) = max(8, 3 + 4) = 7",
+  }),
+});
+
+/* 7. Matrix 编辑距离 */
+const ed = [
+  ["", "h", "o", "r", "s", "e"],
+  ["", 0, 1, 2, 3, 4, 5],
+  ["r", 1, 1, 2, 2, 3, 4],
+  ["o", 2, 2, 1, 2, 3, 4],
+  ["s", 3, 3, 2, 2, 2, 3],
+];
+scenes.push({
+  title: "7. 编辑距离（表头 + 当前格）",
+  render: (svg) => renderMatrix(svg, {
+    type: "matrix-dp",
+    colHeaders: ed[0],
+    rowHeaders: ed.slice(1).map((r) => r[0]),
+    cells: ed.slice(1).map((row) => row.slice(1).map((v) => ({ value: v, state: "idle" }))),
+    currentCell: { row: 3, col: 5 },
+    dependencies: [
+      { row: 2, col: 5, label: "删除" },
+      { row: 3, col: 4, label: "插入" },
+      { row: 2, col: 4, label: "替换" },
+    ],
+    formulaText: "dp[4][5] = min(删除 4, 插入 4, 替换 2) = 3",
+  }),
+});
+
+/* 8. 空状态 */
+scenes.push({
+  title: "8. 空数据降级",
+  render: (svg) => renderTree(svg, { type: "tree", nodes: [] }),
+});
+
+const host = document.getElementById("grid");
+for (const scene of scenes) {
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  const title = document.createElement("h4");
+  title.textContent = scene.title;
+  const stage = document.createElement("div");
+  stage.className = "viz-stage";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 760 360");
+  svg.setAttribute("class", "viz-svg");
+  stage.appendChild(svg);
+  cell.appendChild(title);
+  cell.appendChild(stage);
+  host.appendChild(cell);
+  scene.render(svg);
+}
+document.title = "ready";
+</script>
+</body>
+</html>

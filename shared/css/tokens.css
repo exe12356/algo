@@ -1,0 +1,76 @@
+/* ==========================================================================
+   tokens.css — 设计系统变量（浅色 / 深色双主题）
+   SPEC 3.1 全量 Tokens：基础界面色、品牌主色、算法语义色、排版与圆角
+   主题切换方式：<html data-theme="dark">
+   ========================================================================== */
+
+:root {
+  /* 基础界面色 */
+  --bg-page: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-code: #0f172a;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+
+  /* 品牌主色 */
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #dbeafe;
+
+  /* 算法可视化固定语义色（必须严格一致） */
+  --algo-idle-bg: #ffffff;
+  --algo-idle-border: #94a3b8;
+  --algo-active-bg: #fef08a;      /* 当前正在检查/比较 */
+  --algo-active-border: #eab308;
+  --algo-swap-bg: #fed7aa;        /* 正在交换/更新/松弛 */
+  --algo-swap-border: #f97316;
+  --algo-done-bg: #bbf7d0;        /* 已就位/已访问/命中目标 */
+  --algo-done-border: #16a34a;
+  --algo-error-bg: #fecaca;       /* 冲突/剪枝/淘汰 */
+  --algo-error-border: #dc2626;
+  --algo-ptr-a: #2563eb;          /* 主指针 L / i / slow / root */
+  --algo-ptr-b: #db2777;          /* 副指针 R / j / fast */
+  --algo-ptr-c: #7c3aed;          /* 辅助指针 mid / pivot / curr */
+  --algo-window-fill: rgba(37, 99, 235, 0.10);
+  --algo-window-stroke: #2563eb;
+
+  /* 排版与圆角 */
+  --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "Fira Code", Consolas, monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-page: #0b1120;
+  --bg-surface: #111827;
+  --bg-subtle: #1e293b;
+  --bg-code: #020617;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-color: #334155;
+
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+
+  --algo-idle-bg: #1e293b;
+  --algo-idle-border: #475569;
+  --algo-active-bg: #713f12;
+  --algo-active-border: #facc15;
+  --algo-swap-bg: #7c2d12;
+  --algo-swap-border: #fb923c;
+  --algo-done-bg: #14532d;
+  --algo-done-border: #4ade80;
+  --algo-error-bg: #7f1d1d;
+  --algo-error-border: #f87171;
+  --algo-window-fill: rgba(59, 130, 246, 0.18);
+  --algo-window-stroke: #60a5fa;
+}

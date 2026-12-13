@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="./shared/css/tokens.css" />
+<link rel="stylesheet" href="./shared/css/base.css" />
+<link rel="stylesheet" href="./shared/css/visualizers.css" />
+<style>
+  body { margin: 0; padding: 10px; background: var(--bg-page); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cell h4 { margin: 2px 0 6px; font-size: 13px; color: var(--text-secondary); }
+  svg.viz-svg { background: var(--bg-surface); border: 1px solid var(--border-color); }
+  #status { font: 13px/1.4 monospace; color: green; padding: 4px; }
+</style>
+</head>
+<body>
+<div id="status">pending</div>
+<div class="row" id="grid"></div>
+<script type="module">
+import { renderVisual } from "./shared/js/visualizers/index.js";
+
+const scenes = [
+  ["array", {
+    type: "array", mode: "cells",
+    items: [1, 8, 6, 2, 5, 4].map((v, i) => ({ value: v, state: i === 1 || i === 5 ? "active" : "idle" })),
+    pointers: [{ index: 1, name: "L", color: "a" }, { index: 5, name: "R", color: "b" }],
+    windowRange: { start: 1, end: 5, label: "窗口" },
+    auxRows: [{ title: "哈希表", items: ["1→0", "8→1"] }],
+  }],
+  ["linked-list", {
+    type: "linked-list",
+    nodes: [
+      { id: "a", value: 1, nextId: "b", state: "done" },
+      { id: "b", value: 2, nextId: "c", state: "active" },
+      { id: "c", value: 3, nextId: null, state: "swap" },
+    ],
+    pointers: [{ nodeId: "b", name: "curr", color: "c" }],
+  }],
+  ["stack-queue", {
+    type: "stack-queue",
+    containers: [
+      { title: "单调栈", kind: "stack", items: [{ value: 73 }, { value: 74, state: "active" }, { value: 75, state: "done" }] },
+      { title: "队列", kind: "queue", items: [{ value: "A", state: "done" }, { value: "B" }] },
+    ],
+    inputArray: { type: "array", items: [73, 74, 75, 71, 69].map((v) => ({ value: v })), pointers: [{ index: 2, name: "i", color: "a" }] },
+  }],
+  ["tree", {
+    type: "tree",
+    nodes: [
+      { id: "8", label: "8", parentId: null },
+      { id: "4", label: "4", parentId: "8", side: "left" },
+      { id: "12", label: "12", parentId: "8", side: "right" },
+      { id: "2", label: "2", parentId: "4", side: "left", state: "done" },
+      { id: "6", label: "6", parentId: "4", side: "right", state: "active" },
+      { id: "10", label: "10", parentId: "12", side: "left" },
+    ],
+    sidePanel: [{ title: "队列", items: ["4", "12"] }],
+  }],
+  ["graph", {
+    type: "graph", mode: "node-link", directed: true,
+    nodes: [
+      { id: "A", label: "A", x: 20, y: 30, badge: "dist=0", state: "done" },
+      { id: "B", label: "B", x: 50, y: 15, badge: "dist=2", state: "active" },
+      { id: "C", label: "C", x: 80, y: 40, badge: "dist=5" },
+      { id: "D", label: "D", x: 45, y: 70 },
+    ],
+    edges: [
+      { from: "A", to: "B", weight: 2, state: "done" },
+      { from: "A", to: "C", weight: 8 },
+      { from: "B", to: "C", weight: 3, state: "active" },
+      { from: "C", to: "D", weight: 1 },
+    ],
+    sidePanel: [{ title: "PQ", items: ["(0,A)", "(2,B)"] }],
+  }],
+  ["matrix-dp", {
+    type: "matrix-dp",
+    colHeaders: ["0", "1", "2", "3"],
+    rowHeaders: ["物品0", "物品1", "物品2"],
+    cells: [
+      [0, 0, 0, 0],
+      [0, 3, 3, 3],
+      [0, 3, 4, 7],
+    ].map((row, r) => row.map((v, c) => ({ value: v, state: r === 2 && c === 3 ? "swap" : "idle" }))),
+    currentCell: { row: 2, col: 3 },
+    dependencies: [{ row: 1, col: 3 }, { row: 1, col: 1, label: "+w" }],
+    formulaText: "dp[2][3] = max(dp[1][3], dp[1][1] + 4) = 7",
+  }],
+  ["complexity-chart", {
+    type: "complexity-chart", n: 12,
+    activeCurves: ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  }],
+  ["unknown type", { type: "not-a-real-visualizer" }],
+];
+
+const host = document.getElementById("grid");
+let ok = 0;
+const problems = [];
+for (const [name, payload] of scenes) {
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  const h = document.createElement("h4");
+  h.textContent = name;
+  const stage = document.createElement("div");
+  stage.className = "viz-stage";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  stage.appendChild(svg);
+  cell.append(h, stage);
+  host.appendChild(cell);
+  try {
+    renderVisual(svg, payload);
+  } catch (e) {
+    problems.push(name + " threw: " + e.message);
+    continue;
+  }
+  const count = svg.childNodes.length;
+  if (count > 0) ok += 1;
+  else problems.push(name + " rendered nothing");
+}
+document.getElementById("status").textContent =
+  "renderVisual ok=" + ok + "/" + scenes.length + (problems.length ? " | " + problems.join(" ; ") : " | no errors");
+</script>
+</body>
+</html>

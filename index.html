@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>算法面试重学指南 · 16 大专题交互式学习</title>
+  <meta name="description" content="面向求职面试的交互式算法重学指南：16 大专题、步进动画、Python/JS 双语代码、课后自测与本地学习进度。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 21l5-10 4 6 6-8' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script>
+    /* 在 CSS 加载前应用已保存主题，避免深色模式闪白。 */
+    try {
+      var savedState = JSON.parse(localStorage.getItem("algo_tutorial_state_v1") || "null");
+      if (savedState && savedState.theme === "dark") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch (error) {
+      /* localStorage 不可用时保持默认浅色 */
+    }
+  </script>
+  <link rel="stylesheet" href="./shared/css/tokens.css" />
+  <link rel="stylesheet" href="./shared/css/base.css" />
+  <style>
+    /* 首页专属微调：仅复用 tokens.css / base.css 中已有变量与组件 */
+    .topic-card-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .topic-card-main .topic-title {
+      margin: 0;
+    }
+    .phase-topics {
+      margin-top: 10px;
+    }
+    .phase-topics a.topic-tag {
+      text-decoration: none;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+    .phase-topics a.topic-tag:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .home-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 34px 0 0;
+    }
+    .home-section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .overview-panel .progress-bar {
+      margin-top: 4px;
+    }
+    #status-filter {
+      width: auto;
+      min-width: 148px;
+      flex: none;
+    }
+    .hero-stat-value.is-text {
+      font-size: 1.02rem;
+    }
+    @media (max-width: 640px) {
+      #status-filter {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell"></div>
+
+  <script type="module">
+    import { initPageLayout } from "./shared/js/layout.js";
+    import { TOPICS_CATALOG, PHASES } from "./shared/js/catalog.js";
+    import { getState, getLastVisitedTopicId, resetAllProgress } from "./shared/js/storage.js";
+
+    const STATUS_LABEL = {
+      "not-started": "未开始",
+      "in-progress": "学习中",
+      completed: "已完成",
+    };
+
+    const { mainEl, updateProgress } = initPageLayout({
+      basePath: ".",
+      showSidebar: false,
+      pageTitle: "算法面试重学指南",
+    });
+
+    /* ---------- 筛选状态 ---------- */
+    let activeLevel = "";
+    let activeStatus = "";
+    let searchQuery = "";
+
+    function pad(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function escapeHtml(value) {
+      const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+      return String(value === null || value === undefined ? "" : value).replace(/[&<>"']/g, (char) => escapes[char]);
+    }
+
+    function clockIcon() {
+      return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    }
+
+    function searchIcon() {
+      return '<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+    }
+
+    /**
+     * 读取一次状态，整理成 { topicId: progress } 映射。
+     */
+    function getProgressMap() {
+      const state = getState();
+      const map = Object.create(null);
+
+      TOPICS_CATALOG.forEach((topic) => {
+        const raw = state.topics ? state.topics[topic.id] : null;
+        map[topic.id] = {
+          status: raw && raw.status ? raw.status : "not-started",
+          quizScore: raw && typeof raw.quizScore === "number" ? raw.quizScore : null,
+          quizTotal: raw && typeof raw.quizTotal === "number" ? raw.quizTotal : null,
+          visitedLessons: raw && Array.isArray(raw.visitedLessons) ? raw.visitedLessons : [],
+        };
+      });
+
+      return map;
+    }
+
+    function summarize(progressMap) {
+      let completed = 0;
+      let inProgress = 0;
+
+      TOPICS_CATALOG.forEach((topic) => {
+        const status = progressMap[topic.id] ? progressMap[topic.id].status : "not-started";
+        if (status === "completed") completed += 1;
+        else if (status === "in-progress") inProgress += 1;
+      });
+
+      const total = TOPICS_CATALOG.length;
+      return {
+        completed,
+        inProgress,
+        total,
+        percent: total ? Math.round((completed / total) * 100) : 0,
+      };
+    }
+
+    function cardMarkup(topic, progress) {
+      const status = progress.status;
+      const statusLabel = STATUS_LABEL[status] || STATUS_LABEL["not-started"];
+      const hasQuiz = typeof progress.quizScore === "number" && typeof progress.quizTotal === "number" && progress.quizTotal > 0;
+      const quizText = hasQuiz ? `自测 ${progress.quizScore} / ${progress.quizTotal}` : "尚未自测";
+
+      return `<a class="topic-card${status === "completed" ? " is-completed" : ""}" href="./${topic.href}" data-topic-card="${topic.id}">
+        <div class="topic-card-head">
+          <span class="topic-index">${pad(topic.order)}</span>
+          <div class="topic-card-main">
+            <h3 class="topic-title">${escapeHtml(topic.title)}</h3>
+          </div>
+          <span class="badge" data-level="${topic.level}">${topic.level}</span>
+        </div>
+        <p class="topic-desc">${escapeHtml(topic.subtitle)}</p>
+        <div class="topic-meta">
+          <span class="meta-item">${clockIcon()} ${escapeHtml(topic.estimatedTime)}</span>
+          <span class="meta-item">第 ${topic.phase} 阶段</span>
+          <span class="meta-item">${escapeHtml(topic.category)}</span>
+        </div>
+        <div class="topic-tags">
+          ${topic.tags.map((tag) => `<span class="topic-tag">${escapeHtml(tag)}</span>`).join("")}
+        </div>
+        <div class="topic-card-footer">
+          <span class="badge" data-status="${status}"><span class="badge-dot" aria-hidden="true"></span>${statusLabel}</span>
+          <span class="topic-score${hasQuiz ? "" : " is-empty"}">${quizText}</span>
+        </div>
+      </a>`;
+    }
+
+    function roadmapMarkup(progressMap) {
+      return PHASES.map((phase) => {
+        const phaseTopics = TOPICS_CATALOG.filter((topic) => topic.phase === phase.id);
+        const phaseCompleted = phaseTopics.filter((topic) => progressMap[topic.id].status === "completed").length;
+        const phasePercent = phaseTopics.length ? Math.round((phaseCompleted / phaseTopics.length) * 100) : 0;
+        const links = phaseTopics
+          .map((topic) => `<a class="topic-tag" href="./${topic.href}">${pad(topic.order)} ${escapeHtml(topic.title)}</a>`)
+          .join("");
+
+        return `<div class="phase-card">
+          <div class="phase-head">
+            <span class="phase-index">${phase.id}</span>
+            <span class="phase-title">${escapeHtml(phase.title)}</span>
+            <span class="phase-range">${escapeHtml(phase.range)}</span>
+            <span class="badge">已完成 ${phaseCompleted} / ${phaseTopics.length}</span>
+          </div>
+          <p class="roadmap-subtitle">${escapeHtml(phase.description)}</p>
+          <div class="phase-progress-wrap">
+            <div class="progress-bar is-thin" role="progressbar" aria-label="${escapeHtml(phase.title)}完成度" aria-valuemin="0" aria-valuemax="${phaseTopics.length}" aria-valuenow="${phaseCompleted}">
+              <span class="progress-fill" style="width:${phasePercent}%"></span>
+            </div>
+            <span class="phase-range">${phasePercent}%</span>
+          </div>
+          <div class="topic-tags phase-topics">${links}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function homeMarkup() {
+      const progressMap = getProgressMap();
+      const summary = summarize(progressMap);
+
+      const lastTopicId = getLastVisitedTopicId();
+      const lastTopic = lastTopicId ? TOPICS_CATALOG.find((topic) => topic.id === lastTopicId) : null;
+      const continueHref = lastTopic ? `./${lastTopic.href}` : "./topics/01-complexity.html";
+      const continueLabel = lastTopic ? `继续上次学习 · 第 ${pad(lastTopic.order)} 课` : "继续上次学习";
+      const continueTitle = lastTopic ? `上次学到：${lastTopic.title}` : "尚无学习记录，将从第 01 课开始";
+
+      const levelChips = ["", "基础", "核心", "进阶"]
+        .map((level) => {
+          const label = level || "全部";
+          const isActive = activeLevel === level;
+          return `<button type="button" class="chip${isActive ? " is-active" : ""}" data-level-chip="${level}" aria-pressed="${isActive ? "true" : "false"}">${label}</button>`;
+        })
+        .join("");
+
+      const statusOptions = [
+        ["", "全部状态"],
+        ["not-started", "未开始"],
+        ["in-progress", "学习中"],
+        ["completed", "已完成"],
+      ]
+        .map(([value, label]) => `<option value="${value}"${activeStatus === value ? " selected" : ""}>${label}</option>`)
+        .join("");
+
+      return `
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-inner">
+            <span class="hero-eyebrow">面向求职面试的交互式算法重学指南</span>
+            <h1 class="hero-title" id="hero-title">把 16 个算法专题，<span class="accent">重学成面试肌肉记忆</span></h1>
+            <p class="hero-subtitle">生活类比讲透直觉，分步动画看清过程，Python / JS 双语代码同步高亮，再用“预测下一步”和课后自测检验掌握程度。</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="${continueHref}" id="continue-learning" title="${escapeHtml(continueTitle)}">${continueLabel}</a>
+              <a class="btn" href="./topics/01-complexity.html">从第 01 课开始</a>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat">
+                <div class="hero-stat-value">16</div>
+                <div class="hero-stat-label">大算法专题</div>
+              </div>
+              <div class="hero-stat">
+                <div class="hero-stat-value">40+</div>
+                <div class="hero-stat-label">交互动画</div>
+              </div>
+              <div class="hero-stat">
+                <div class="hero-stat-value is-text">Python + JS</div>
+                <div class="hero-stat-label">双语代码</div>
+              </div>
+              <div class="hero-stat">
+                <div class="hero-stat-value">0</div>
+                <div class="hero-stat-label">依赖 · 离线可学</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="overview-panel" aria-labelledby="overview-title">
+          <div class="card">
+            <div class="overview-head">
+              <div>
+                <div class="overview-title" id="overview-title">求职进度总览 <span class="overview-count">${summary.completed} / ${summary.total}</span></div>
+                <p class="card-subtitle">已完成 ${summary.completed} 个专题，学习中 ${summary.inProgress} 个；状态、访问与自测成绩会自动保存在本机。</p>
+              </div>
+              <button type="button" class="btn btn-sm" id="reset-progress">重置学习进度</button>
+            </div>
+            <div class="progress-bar${summary.completed === summary.total ? " is-done" : ""}" role="progressbar" aria-label="总体完成度" aria-valuemin="0" aria-valuemax="${summary.total}" aria-valuenow="${summary.completed}">
+              <span class="progress-fill" style="width:${summary.percent}%"></span>
+            </div>
+            <div class="progress-meta">
+              <span>已完成 ${summary.completed} / ${summary.total} 专题</span>
+              <span class="progress-value">${summary.percent}%</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="roadmap-section" aria-labelledby="roadmap-title">
+          <div class="roadmap-head">
+            <div>
+              <h2 class="roadmap-title" id="roadmap-title">4 阶段学习路线图</h2>
+              <p class="roadmap-subtitle">先打牢基础内功，再依次攻克查找排序与树堆、图论结构、搜索贪心与动态规划。</p>
+            </div>
+            <span class="badge">总计 ${summary.completed} / ${summary.total} 已完成</span>
+          </div>
+          <div class="phase-list">${roadmapMarkup(progressMap)}</div>
+        </section>
+
+        <div class="home-section-head">
+          <div>
+            <h2 class="home-section-title">16 大专题</h2>
+            <p class="roadmap-subtitle">按难度或学习状态筛选，也可以直接搜索标题、标签与一句话简介。</p>
+          </div>
+          <span class="card-subtitle" id="filter-count" aria-live="polite">显示 ${TOPICS_CATALOG.length} / ${TOPICS_CATALOG.length} 个专题</span>
+        </div>
+
+        <div class="filter-bar" role="search" aria-label="专题筛选">
+          <div class="filter-chips" id="level-chips" role="group" aria-label="按难度筛选">${levelChips}</div>
+          <label class="visually-hidden" for="status-filter">按学习状态筛选</label>
+          <select class="select" id="status-filter">${statusOptions}</select>
+          <div class="search-box">
+            ${searchIcon()}
+            <input type="search" class="search-input" id="topic-search" placeholder="搜索标题、标签或一句话简介…" autocomplete="off" aria-label="搜索专题" />
+          </div>
+        </div>
+
+        <div class="topic-grid" id="topic-grid"></div>
+
+        <footer class="site-footer">
+          <p>纯静态 · 零外部依赖 · 学习数据只保存在你的浏览器 localStorage 中</p>
+        </footer>`;
+    }
+
+    function filteredTopics(progressMap) {
+      return TOPICS_CATALOG.filter((topic) => {
+        const progress = progressMap[topic.id];
+        if (activeLevel && topic.level !== activeLevel) return false;
+        if (activeStatus && progress.status !== activeStatus) return false;
+
+        if (searchQuery) {
+          const haystack = [
+            topic.title,
+            topic.subtitle,
+            topic.category,
+            topic.id,
+            pad(topic.order),
+            ...topic.tags,
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!haystack.includes(searchQuery)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function renderGrid() {
+      const grid = mainEl ? mainEl.querySelector("#topic-grid") : null;
+      const countEl = mainEl ? mainEl.querySelector("#filter-count") : null;
+      if (!grid) return;
+
+      const progressMap = getProgressMap();
+      const visible = filteredTopics(progressMap);
+
+      grid.innerHTML = visible.length
+        ? visible.map((topic) => cardMarkup(topic, progressMap[topic.id])).join("")
+        : '<div class="empty-state" style="grid-column:1/-1">没有找到匹配的专题，试试清空关键词、切换难度或状态。</div>';
+
+      if (countEl) {
+        countEl.textContent = `显示 ${visible.length} / ${TOPICS_CATALOG.length} 个专题`;
+      }
+    }
+
+    function bindHome() {
+      const chips = mainEl.querySelectorAll("[data-level-chip]");
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          activeLevel = chip.getAttribute("data-level-chip") || "";
+          chips.forEach((item) => {
+            const isActive = (item.getAttribute("data-level-chip") || "") === activeLevel;
+            item.classList.toggle("is-active", isActive);
+            item.setAttribute("aria-pressed", isActive ? "true" : "false");
+          });
+          renderGrid();
+        });
+      });
+
+      const search = mainEl.querySelector("#topic-search");
+      if (search) {
+        search.addEventListener("input", () => {
+          searchQuery = search.value.trim().toLowerCase();
+          renderGrid();
+        });
+      }
+
+      const statusSelect = mainEl.querySelector("#status-filter");
+      if (statusSelect) {
+        statusSelect.addEventListener("change", () => {
+          activeStatus = statusSelect.value;
+          renderGrid();
+        });
+      }
+
+      const resetButton = mainEl.querySelector("#reset-progress");
+      if (resetButton) {
+        resetButton.addEventListener("click", () => {
+          const confirmed = window.confirm(
+            "确定要重置所有学习进度吗？\n\n专题状态、测验得分和“继续上次学习”记录都会被清空；主题与代码语言偏好会保留。"
+          );
+          if (!confirmed) return;
+
+          resetAllProgress();
+          activeLevel = "";
+          activeStatus = "";
+          searchQuery = "";
+          updateProgress();
+          renderPage();
+        });
+      }
+    }
+
+    function renderPage() {
+      if (!mainEl) return;
+      mainEl.innerHTML = homeMarkup();
+      bindHome();
+      renderGrid();
+    }
+
+    renderPage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,517 @@
+/* ==========================================================================
+   visualizers.css — SVG 可视化公共样式
+   规范：所有可视化画布使用 <svg class="viz-svg" viewBox="0 0 760 360">
+   状态类（state-idle/active/swap/done/error）通过 CSS 变量向内层图形注入
+   颜色，因此状态类既可以加在形状本身，也可以加在 <g> 包裹层上。
+
+   约定（供 JS 可视化器对齐）：
+   - 图形（rect/circle/path）使用 fill/stroke 的 CSS 变量，不要写死颜色；
+   - 文字统一继承 --text-primary，如需特殊颜色请用 style 内联覆盖；
+   - 所有位置/颜色变化自动获得 0.25s 平滑过渡。
+   ========================================================================== */
+
+/* ---------- 1. 可视化舞台 ---------- */
+.viz-stage {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.viz-stage + .viz-stage {
+  margin-top: 12px;
+}
+
+svg.viz-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* SVG 默认文字颜色（明暗主题自适应） */
+.viz-svg text {
+  fill: var(--text-primary);
+}
+
+.viz-caption {
+  margin-top: 8px;
+  padding: 0 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ---------- 2. 状态语义色 → CSS 变量 ---------- */
+.state-idle {
+  --state-bg: var(--algo-idle-bg);
+  --state-border: var(--algo-idle-border);
+  --state-stroke: var(--algo-idle-border);
+}
+
+.state-active {
+  --state-bg: var(--algo-active-bg);
+  --state-border: var(--algo-active-border);
+  --state-stroke: var(--algo-active-border);
+}
+
+.state-swap {
+  --state-bg: var(--algo-swap-bg);
+  --state-border: var(--algo-swap-border);
+  --state-stroke: var(--algo-swap-border);
+}
+
+.state-done {
+  --state-bg: var(--algo-done-bg);
+  --state-border: var(--algo-done-border);
+  --state-stroke: var(--algo-done-border);
+}
+
+.state-error {
+  --state-bg: var(--algo-error-bg);
+  --state-border: var(--algo-error-border);
+  --state-stroke: var(--algo-error-border);
+}
+
+/* ---------- 3. 通用图形基类 ---------- */
+.viz-node,
+.viz-cell,
+.viz-bar,
+.viz-panel,
+.viz-badge {
+  transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease,
+              transform 0.25s ease, filter 0.25s ease;
+}
+
+/* 形状自身带类名时 */
+rect.viz-node,
+circle.viz-node,
+ellipse.viz-node,
+polygon.viz-node,
+path.viz-node,
+rect.viz-cell,
+circle.viz-cell,
+ellipse.viz-cell,
+polygon.viz-cell,
+rect.viz-bar,
+circle.viz-bar,
+rect.viz-panel {
+  fill: var(--state-bg, var(--algo-idle-bg));
+  stroke: var(--state-border, var(--algo-idle-border));
+  stroke-width: 1.5;
+}
+
+/* 形状位于 <g class="viz-node"> 内时 */
+.viz-node > rect,
+.viz-node > circle,
+.viz-node > ellipse,
+.viz-node > polygon,
+.viz-node > path,
+.viz-cell > rect,
+.viz-cell > circle,
+.viz-cell > ellipse,
+.viz-cell > polygon,
+.viz-bar > rect,
+.viz-panel > rect {
+  fill: var(--state-bg, var(--algo-idle-bg));
+  stroke: var(--state-border, var(--algo-idle-border));
+  stroke-width: 1.5;
+  transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+}
+
+/* 节点 / 单元格内的文字（状态色背景上仍然可读） */
+.viz-node text,
+.viz-cell text {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  transition: fill 0.25s ease;
+}
+
+/* 激活节点轻微发光，帮助聚焦 */
+.viz-node.state-active,
+.viz-cell.state-active,
+.viz-node.state-active > rect,
+.viz-cell.state-active > rect {
+  filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.55));
+}
+
+.viz-node.state-swap,
+.viz-cell.state-swap,
+.viz-node.state-swap > rect,
+.viz-cell.state-swap > rect {
+  filter: drop-shadow(0 0 4px rgba(249, 115, 22, 0.55));
+}
+
+.viz-node.state-done,
+.viz-cell.state-done,
+.viz-node.state-done > rect,
+.viz-cell.state-done > rect {
+  filter: drop-shadow(0 0 3px rgba(22, 163, 74, 0.35));
+}
+
+.viz-node.state-error,
+.viz-cell.state-error,
+.viz-node.state-error > rect,
+.viz-cell.state-error > rect {
+  filter: drop-shadow(0 0 4px rgba(220, 38, 38, 0.45));
+}
+
+/* 柱状图：底部对齐、圆角（状态同样支持加在 <g> 或形状上） */
+.viz-bar > rect,
+.viz-bar > path,
+rect.viz-bar,
+path.viz-bar {
+  fill: var(--state-bg, var(--algo-idle-bg));
+  stroke: var(--state-border, var(--algo-idle-border));
+  stroke-width: 1.5;
+  transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+}
+
+/* ---------- 4. 边 / 箭头 / 指针 ---------- */
+.viz-edge {
+  fill: none;
+  stroke: var(--state-stroke, var(--algo-idle-border));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.25s ease, stroke-width 0.25s ease, opacity 0.25s ease;
+}
+
+.viz-edge.state-active,
+.viz-edge.state-swap {
+  stroke-width: 3;
+}
+
+.viz-edge.is-highlighted {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  filter: drop-shadow(0 0 3px rgba(37, 99, 235, 0.5));
+}
+
+.viz-edge-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-secondary);
+}
+
+.viz-arrowhead {
+  fill: var(--state-stroke, var(--algo-idle-border));
+  stroke: none;
+  transition: fill 0.25s ease;
+}
+
+.viz-ptr {
+  fill: none;
+  stroke: var(--algo-ptr-a);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
+}
+
+.viz-ptr-a { stroke: var(--algo-ptr-a); }
+.viz-ptr-b { stroke: var(--algo-ptr-b); }
+.viz-ptr-c { stroke: var(--algo-ptr-c); }
+
+.viz-ptr-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--algo-ptr-a);
+}
+.viz-ptr-label.viz-ptr-a { fill: var(--algo-ptr-a); }
+.viz-ptr-label.viz-ptr-b { fill: var(--algo-ptr-b); }
+.viz-ptr-label.viz-ptr-c { fill: var(--algo-ptr-c); }
+
+.viz-ptr-arrow-a { fill: var(--algo-ptr-a); }
+.viz-ptr-arrow-b { fill: var(--algo-ptr-b); }
+.viz-ptr-arrow-c { fill: var(--algo-ptr-c); }
+
+/* ---------- 5. 区间窗口 / 水面 / 徽章 / 辅助面板 ---------- */
+.viz-window {
+  fill: var(--algo-window-fill);
+  stroke: var(--algo-window-stroke);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  rx: 6;
+  transition: x 0.25s ease, y 0.25s ease, width 0.25s ease, height 0.25s ease,
+              fill 0.25s ease, stroke 0.25s ease;
+}
+
+.viz-window-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--algo-window-stroke);
+}
+
+.viz-water {
+  fill: var(--algo-window-fill);
+  stroke: var(--algo-window-stroke);
+  stroke-width: 1.5;
+  transition: x 0.25s ease, y 0.25s ease, width 0.25s ease, height 0.25s ease,
+              opacity 0.25s ease;
+}
+
+.viz-badge > rect,
+.viz-badge > circle,
+rect.viz-badge,
+circle.viz-badge {
+  fill: var(--bg-surface);
+  stroke: var(--state-border, var(--border-color));
+  stroke-width: 1.2;
+  transition: fill 0.25s ease, stroke 0.25s ease;
+}
+
+.viz-badge text,
+.viz-badge-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-secondary);
+}
+
+.viz-badge.state-active > rect,
+rect.viz-badge.state-active { stroke: var(--algo-active-border); }
+.viz-badge.state-done > rect,
+rect.viz-badge.state-done { stroke: var(--algo-done-border); }
+.viz-badge.state-error > rect,
+rect.viz-badge.state-error { stroke: var(--algo-error-border); }
+
+/* 侧边辅助面板（调用栈 / 队列 / 结果序列 / dist 表） */
+.viz-panel > rect,
+rect.viz-panel {
+  fill: var(--bg-subtle);
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.viz-panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  fill: var(--text-muted);
+}
+
+.viz-panel-item {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  fill: var(--text-primary);
+}
+
+.viz-panel-empty {
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+/* ---------- 6. 辅助标签 / 坐标轴 / 图例 ---------- */
+.viz-label,
+.viz-index {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+.viz-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+.viz-axis {
+  stroke: var(--border-color);
+  stroke-width: 1.2;
+  fill: none;
+}
+
+.viz-grid-line {
+  stroke: var(--border-color);
+  stroke-width: 1;
+  opacity: 0.6;
+  fill: none;
+}
+
+.viz-axis-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+
+.viz-guide-line {
+  stroke: var(--algo-active-border);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  fill: none;
+}
+
+.viz-curve {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke-width 0.2s ease, opacity 0.2s ease;
+}
+
+.viz-curve.is-dimmed {
+  opacity: 0.28;
+}
+
+.viz-legend,
+.viz-legend-item {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-secondary);
+}
+
+.viz-legend-swatch {
+  stroke-width: 0;
+}
+
+.viz-formula {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  fill: var(--text-primary);
+}
+
+/* ---------- 7. 交互图解热点 ---------- */
+.diagram-hotspot {
+  cursor: pointer;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diagram-hotspot > rect,
+.diagram-hotspot > circle,
+.diagram-hotspot > ellipse,
+.diagram-hotspot > polygon,
+.diagram-hotspot > path {
+  transition: stroke 0.2s ease, stroke-width 0.2s ease, fill 0.2s ease,
+              filter 0.2s ease;
+}
+
+/* 悬停：手型光标 + 强调描边 + 微光 */
+.diagram-hotspot:hover {
+  filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.5));
+}
+
+.diagram-hotspot:hover > rect,
+.diagram-hotspot:hover > circle,
+.diagram-hotspot:hover > ellipse,
+.diagram-hotspot:hover > polygon,
+.diagram-hotspot:hover > path {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.diagram-hotspot:hover .diagram-hotspot-label {
+  fill: var(--accent);
+}
+
+/* 选中：实线加粗 + 外发光（JS 点击热点后添加 is-selected） */
+.diagram-hotspot.is-selected {
+  filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.65));
+}
+
+.diagram-hotspot.is-selected > rect,
+.diagram-hotspot.is-selected > circle,
+.diagram-hotspot.is-selected > ellipse,
+.diagram-hotspot.is-selected > polygon,
+.diagram-hotspot.is-selected > path {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.diagram-hotspot-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text-secondary);
+  transition: fill 0.2s ease;
+  pointer-events: none;
+}
+
+.diagram-hotspot.is-selected .diagram-hotspot-label {
+  fill: var(--accent);
+}
+
+/* 若热点本身是文字元素（如 <text class="diagram-hotspot">） */
+text.diagram-hotspot:hover,
+text.diagram-hotspot.is-selected {
+  fill: var(--accent);
+}
+
+/* 键盘可达性：热点获得焦点时同样高亮 */
+.diagram-hotspot:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 5px rgba(37, 99, 235, 0.7));
+}
+.diagram-hotspot:focus-visible > rect,
+.diagram-hotspot:focus-visible > circle,
+.diagram-hotspot:focus-visible > polygon,
+.diagram-hotspot:focus-visible > path {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+/* ---------- 8. 明暗主题细节微调 ---------- */
+html[data-theme="dark"] .viz-stage {
+  background: var(--bg-surface);
+}
+
+html[data-theme="dark"] .viz-panel > rect,
+html[data-theme="dark"] rect.viz-panel {
+  fill: var(--bg-page);
+}
+
+html[data-theme="dark"] .viz-badge > rect,
+html[data-theme="dark"] rect.viz-badge {
+  fill: var(--bg-subtle);
+}
+
+/* ---------- 9. 响应式 ---------- */
+@media (max-width: 1023px) {
+  .viz-stage {
+    padding: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .viz-stage {
+    padding: 4px;
+    border-radius: var(--radius-sm);
+  }
+
+  .viz-caption {
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 375px) {
+  .viz-stage {
+    padding: 2px;
+  }
+}
+
+/* ---------- 10. 减少动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .viz-svg *,
+  .viz-node,
+  .viz-cell,
+  .viz-bar,
+  .viz-edge,
+  .viz-ptr,
+  .viz-window,
+  .viz-water,
+  .viz-badge,
+  .viz-panel,
+  .diagram-hotspot,
+  .diagram-hotspot > * {
+    transition: none !important;
+  }
+}

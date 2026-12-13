@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="./shared/css/tokens.css" />
+<link rel="stylesheet" href="./shared/css/base.css" />
+<link rel="stylesheet" href="./shared/css/visualizers.css" />
+<style>
+  body { margin: 0; padding: 10px; background: var(--bg-page); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cell h4 { margin: 2px 0 6px; font-size: 13px; color: var(--text-secondary); }
+  svg.viz-svg { background: var(--bg-surface); border: 1px solid var(--border-color); }
+</style>
+</head>
+<body>
+<div class="row" id="grid"></div>
+<script type="module">
+import { render as renderTree } from "./shared/js/visualizers/tree.js";
+import { render as renderGraph } from "./shared/js/visualizers/graph.js";
+
+const scenes = [];
+
+// 斜树（全右）
+const skew = [];
+for (let i = 0; i < 7; i += 1) {
+  skew.push({ id: "s" + i, label: String(i + 1), parentId: i ? "s" + (i - 1) : null, side: i ? "right" : undefined, badge: i === 6 ? "h=7" : undefined });
+}
+scenes.push({ title: "全右斜 BST（无侧栏）", render: (svg) => renderTree(svg, { type: "tree", nodes: skew }) });
+
+// 三叉回溯树 3 层
+const bt = [{ id: "r", label: "[]", parentId: null }];
+let level = ["r"];
+for (let d = 1; d <= 3; d += 1) {
+  const next = [];
+  for (const pid of level) {
+    for (let k = 1; k <= 3; k += 1) {
+      const id = pid + "_" + k;
+      bt.push({ id, label: "选" + k, parentId: pid, side: "child", edgeLabel: d === 1 ? "选" + k : undefined, state: d === 3 && k === 2 ? "error" : d === 3 ? "done" : "idle", badge: d === 3 ? "x" : undefined });
+      next.push(id);
+    }
+  }
+  level = next;
+}
+scenes.push({ title: "三叉回溯决策树（40 节点，无侧栏）", render: (svg) => renderTree(svg, { type: "tree", nodes: bt }) });
+
+// 堆无侧栏
+const heap = [];
+for (let i = 0; i < 15; i += 1) {
+  heap.push({ id: "h" + i, label: String(15 - i), parentId: i === 0 ? null : "h" + Math.floor((i - 1) / 2), side: i === 0 ? undefined : i % 2 ? "left" : "right", badge: "[" + i + "]" });
+}
+scenes.push({ title: "堆（无侧栏，全宽）", render: (svg) => renderTree(svg, { type: "tree", nodes: heap }) });
+
+// 8x8 网格无侧栏
+const grid = [];
+for (let r = 0; r < 8; r += 1) {
+  const row = [];
+  for (let c = 0; c < 8; c += 1) {
+    const v = (r * 7 + c * 3) % 5 === 0 ? "Q" : ".";
+    row.push({ value: v, state: v === "Q" ? "active" : "idle" });
+  }
+  grid.push(row);
+}
+scenes.push({ title: "N 皇后 8x8（grid 无侧栏）", render: (svg) => renderGraph(svg, { type: "graph", mode: "grid", grid }) });
+
+const host = document.getElementById("grid");
+for (const scene of scenes) {
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  const h = document.createElement("h4");
+  h.textContent = scene.title;
+  const stage = document.createElement("div");
+  stage.className = "viz-stage";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 760 360");
+  svg.setAttribute("class", "viz-svg");
+  stage.appendChild(svg);
+  cell.append(h, stage);
+  host.appendChild(cell);
+  scene.render(svg);
+}
+</script>
+</body>
+</html>

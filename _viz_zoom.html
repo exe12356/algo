@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="./shared/css/tokens.css" />
+<link rel="stylesheet" href="./shared/css/base.css" />
+<link rel="stylesheet" href="./shared/css/visualizers.css" />
+<style>
+  body { margin: 0; padding: 10px; background: var(--bg-page); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cell h4 { margin: 2px 0 6px; font-size: 13px; color: var(--text-secondary); }
+  svg.viz-svg { background: var(--bg-surface); border: 1px solid var(--border-color); }
+</style>
+</head>
+<body>
+<div class="row" id="grid"></div>
+<script type="module">
+import { render as renderTree, } from "./shared/js/visualizers/tree.js";
+import { render as renderGraph } from "./shared/js/visualizers/graph.js";
+import { render as renderMatrix } from "./shared/js/visualizers/matrix-dp.js";
+
+const scenes = [];
+
+const cells = [];
+for (let r = 0; r <= 4; r += 1) {
+  const row = [];
+  for (let c = 0; c <= 5; c += 1) {
+    row.push({ value: r === 0 || c === 0 ? 0 : (r * c * 2) % 13, state: r === 3 && c === 4 ? "active" : r < 3 ? "done" : r === 3 ? "swap" : "idle" });
+  }
+  cells.push(row);
+}
+scenes.push({
+  title: "背包 DP：3 条依赖箭头 + label",
+  render: (svg) => renderMatrix(svg, {
+    type: "matrix-dp",
+    colHeaders: ["0", "1", "2", "3", "4", "5"],
+    rowHeaders: ["物品0", "物品1", "物品2", "物品3", "物品4"],
+    cells,
+    currentCell: { row: 3, col: 4 },
+    dependencies: [
+      { row: 2, col: 4, label: "dp[i-1][j]" },
+      { row: 2, col: 2, label: "不含 / 含物品 3" },
+      { row: 3, col: 3, label: "dp[i][j-1]" },
+    ],
+    formulaText: "dp[3][4] = max(dp[2][4], dp[2][2] + w[3]) = max(8, 3 + 4) = 7",
+  }),
+});
+
+const ed = [
+  ["", "h", "o", "r", "s", "e"],
+  ["", 0, 1, 2, 3, 4, 5],
+  ["r", 1, 1, 2, 2, 3, 4],
+  ["o", 2, 2, 1, 2, 3, 4],
+  ["s", 3, 3, 2, 2, 2, 3],
+];
+scenes.push({
+  title: "编辑距离：删除/插入/替换",
+  render: (svg) => renderMatrix(svg, {
+    type: "matrix-dp",
+    colHeaders: ed[0],
+    rowHeaders: ed.slice(1).map((r) => r[0]),
+    cells: ed.slice(1).map((row) => row.slice(1).map((v) => ({ value: v, state: "idle" }))),
+    currentCell: { row: 3, col: 5 },
+    dependencies: [
+      { row: 2, col: 5, label: "删除" },
+      { row: 3, col: 4, label: "插入" },
+      { row: 2, col: 4, label: "替换" },
+    ],
+    formulaText: "dp[4][5] = min(删除 4, 插入 4, 替换 2) = 3",
+  }),
+});
+
+const trie = [
+  { id: "root", label: "•", parentId: null, badge: "root" },
+  { id: "a", label: "a", parentId: "root", side: "child", edgeLabel: "a", badge: "end" },
+  { id: "b", label: "b", parentId: "root", side: "child", edgeLabel: "b" },
+  { id: "ap", label: "p", parentId: "a", side: "child", edgeLabel: "p" },
+  { id: "app", label: "p", parentId: "ap", side: "child", edgeLabel: "p", badge: "end", state: "active" },
+  { id: "apx", label: "x", parentId: "ap", side: "child", edgeLabel: "x" },
+  { id: "ba", label: "a", parentId: "b", side: "child", edgeLabel: "a" },
+  { id: "bat", label: "t", parentId: "ba", side: "child", edgeLabel: "t", badge: "end" },
+  { id: "bad", label: "d", parentId: "ba", side: "child", edgeLabel: "d", state: "error" },
+];
+scenes.push({
+  title: "Trie：多叉 + 边标字母",
+  render: (svg) => renderTree(svg, {
+    type: "tree", nodes: trie,
+    sidePanel: [{ title: "当前路径 path", items: ["a", "p", "p"] }, { title: "结果", items: ["app", "bat"] }],
+  }),
+});
+
+const gNodes = [
+  { id: "A", label: "A", x: 10, y: 20, state: "done", badge: "dist=0" },
+  { id: "B", label: "B", x: 42, y: 8, state: "active", badge: "dist=4" },
+  { id: "C", label: "C", x: 78, y: 22, badge: "dist=6" },
+  { id: "D", label: "D", x: 28, y: 52, state: "swap", badge: "dist=7" },
+  { id: "E", label: "E", x: 62, y: 58, state: "error", badge: "dist=9" },
+  { id: "F", label: "F", x: 88, y: 74, badge: "dist=12" },
+  { id: "G", label: "G", x: 35, y: 84, badge: "dist=14" },
+];
+scenes.push({
+  title: "Dijkstra：双向弯边 / 自环 / 权重",
+  render: (svg) => renderGraph(svg, {
+    type: "graph", mode: "node-link", directed: true, nodes: gNodes,
+    edges: [
+      { from: "A", to: "B", weight: 4, state: "active" },
+      { from: "B", to: "A", weight: 4, state: "active" },
+      { from: "A", to: "D", weight: 7 },
+      { from: "B", to: "C", weight: 2, state: "done" },
+      { from: "D", to: "E", weight: 3 },
+      { from: "E", to: "C", weight: 1, state: "done" },
+      { from: "C", to: "F", weight: 6 },
+      { from: "E", to: "F", weight: 5 },
+      { from: "D", to: "G", weight: 2 },
+      { from: "F", to: "F", weight: 2 },
+    ],
+    sidePanel: [{ title: "PQ", items: ["(0, A)", "(4, B)", "(6, C)"] }],
+  }),
+});
+
+const host = document.getElementById("grid");
+for (const scene of scenes) {
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  const h = document.createElement("h4");
+  h.textContent = scene.title;
+  const stage = document.createElement("div");
+  stage.className = "viz-stage";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 760 360");
+  svg.setAttribute("class", "viz-svg");
+  stage.appendChild(svg);
+  cell.append(h, stage);
+  host.appendChild(cell);
+  scene.render(svg);
+}
+</script>
+</body>
+</html>

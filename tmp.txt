@@ -1,0 +1,792 @@
+/* ==========================================================================
+   05-monotonic-stack.js �?专题 05：单调栈与单调队�?   ========================================================================== */
+
+const MAX_STEPS = 500;
+
+const TOPIC_DATA = {
+  id: "05-monotonic-stack",
+  order: 5,
+  title: "Monotonic Stack and Monotonic Queue",
+  subtitle: "Queue looking at scenery: shorter people blocked by taller ones 'eliminated'",
+  level: "Core",
+  estimatedTime: "50 minutes",
+
+  analogyHtml: `<p class="analogy-title">Life Analogy: Queue looking at scenery</p>
+<p>
+  In the playground queue watching a performance, shorter people's view is blocked by taller people in front. If someone taller than everyone in front stands in line, those blocked people will never get a turn - they've been 'eliminated'. This is the core idea of monotonic stack: we maintain a 'monotonically decreasing' queue, and if a new person is taller than the queue head, they eliminate those blocking the view before them, because those people will never see the scenery again.</p>
+<ul>
+  <li><strong>Monotonically decreasing stack</strong>: From bottom to top, heights strictly decrease. If a new person is taller than the stack top, we pop the top (eliminate), because the newcomer is definitely taller and more obstructive.</li>
+  <li><strong>Monotonically increasing stack</strong>: From bottom to top, heights strictly increase. Used for 'next smaller/larger' problems, keeping potential 'candidates'.</li>
+</ul>`,
+
+  bruteVsOptimalHtml: `<div class="compare-grid">
+  <div class="compare-card is-bad">
+    <div class="compare-title">�?Brute Force: Compare everyone</div>
+    <div class="compare-body">
+      <ul>
+        <li>Ask 'can everyone see the scenery', need to look forward for each person, check if anyone taller in between, complexity O(n<sup>2</sup>).</li>
+        <li>Largest rectangle in histogram: each bar extends left and right, scan until a shorter bar is found each time.</li>
+        <li>Source: Everyone needs 'scan forward' again, missing the 'monotonicity' information - eliminated people don't need to be checked again.</li>
+      </ul>
+      <div class="compare-highlight">Brute force does a lot of redundant work, everyone checks from the beginning again.</div>
+    </div>
+  </div>
+  <div class="compare-card is-good">
+    <div class="compare-title">�?Monotonic Stack: Eliminate in one pass</div>
+    <div class="compare-body">
+      <ul>
+        <li>Each person enters the stack once and is eliminated once. Each person at most eliminated once, total operations �?2n �?O(n).</li>
+        <li>Utilize 'monotonicity invariant': the stack bottom is always the highest seen so far, the newcomer only needs to compare with the stack top, no need to look back.</li>
+        <li>Eliminated people no longer needed after popping: because the newcomer is taller, and any future temperature that is shorter than the newcomer is also shorter than the eliminated person; if future temperature is taller than the newcomer, the newcomer will eliminate that one too, so the eliminated person never participates in comparison again.</li>
+      </ul>
+      <div class="compare-highlight">Core technique: rely on monotonically decreasing stack, solve all 'next greater/smaller' queries in one pass.</div>
+    </div>
+  </div>
+</div>`,
+
+  diagram: {
+    title: "Monotonic Stack Analysis: Why eliminated people are no longer needed",
+    instruction: "Click hotspots to understand monotonic stack elimination rules and monotonicity invariants.",
+    modes: [
+      {
+        id: "monotonic-elimination",
+        label: "Monotonic Stack Elimination Mechanism",
+        svgMarkup: `<svg viewBox="0 0 760 360" role="img" aria-label="Monotonic stack elimination principle diagram">
+  <rect x="20" y="18" width="720" height="324" rx="14" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="1.5"/>
+  <g class="diagram-hotspot" data-hotspot="why-decrease" tabindex="0">
+    <rect x="40" y="38" width="340" height="86" rx="10" fill="var(--bg-surface)" stroke="var(--algo-active-bg)" stroke-width="2"/>
+    <text x="60" y="64" font-size="14" font-weight="700" fill="var(--text-primary)">1. Why monotonically decreasing?</text>
+    <text x="60" y="88" font-size="12" font-family="var(--font-mono)" fill="var(--text-secondary)">Stack bottom [73, 74] �?top [75], strictly decreasing. New 75 > 74, pop 74.</text>
+  </g>
+  <g class="diagram-hotspot" data-hotspot="why-not-need-after-pop" tabindex="0">
+    <rect x="400" y="38" width="340" height="86" rx="10" fill="var(--bg-surface)" stroke="var(--algo-error-bg)" stroke-width="2"/>
+    <text x="420" y="64" font-size="14" font-weight="700" fill="var(--text-primary)">2. Why not needed after pop?</text>
+    <text x="420" y="88" font-size="12" font-family="var(--font-mono)" fill="var(--text-secondary)">75 > 74, so 74's 'next greater' is already 75. Any future temperature > 74 must also be > 75 (monotonicity), so 74 never needs to be compared again.</text>
+  </g>
+  <g class="diagram-hotspot" data-hotspot="index-not-value" tabindex="0">
+    <rect x="40" y="138" width="340" height="86" rx="10" fill="var(--bg-surface)" stroke="var(--algo-ptr-a)" stroke-width="2"/>
+    <text x="60" y="164" font-size="14" font-weight="700" fill="var(--text-primary)">3. Store index not value</text>
+    <text x="60" y="188" font-size="12" font-family="var(--font-mono)" fill="var(--text-secondary)">Store index to calculate 'distance': ans[idx] = i - idx. Having only values loses position information.</text>
+  </g>
+  <g class="diagram-hotspot" data-hotspot="monotonic-prop" tabindex="0">
+    <rect x="400" y="138" width="340" height="86" rx="10" fill="var(--bg-surface)" stroke="var(--algo-done-border)" stroke-width="2"/>
+    <text x="420" y="164" font-size="14" font-weight="700" fill="var(--text-primary)">4. Monotonicity invariant</text>
+    <text x="420" y="188" font-size="12" font-family="var(--font-mono)" fill="var(--text-secondary)">Stack from bottom to top is always monotonically decreasing. After pop, new element continues comparing with new stack top, invariant persists.</text>
+  </g>
+</svg>`,
+        hotspots: [
+          {
+            id: "why-decrease",
+            title: "Why monotonically decreasing?",
+            detail: "Stack bottom stores the highest temperature seen so far, stack top is the recent candidate. If new temperature is higher than stack top, it means stack top already found its next greater element, must pop.",
+          },
+          {
+            id: "why-not-need-after-pop",
+            title: "Why not needed after pop?",
+            detail: "Because new temperature 75 is higher than stack top 74, 74's 'next greater' is already locked in as 75. Any future temperature > 74 must also be > 75 (monotonicity), so 74 never needs to be compared again.",
+          },
+          {
+            id: "index-not-value",
+            title: "Why store index not value?",
+            detail: "Only storing temperatures 73, 74 loses 'which day' information. Must store index idx, to calculate ans[idx] = i - idx (distance in days), to get the specific number of days.",
+          },
+          {
+            id: "monotonic-prop",
+            title: "How monotonicity invariant is maintained?",
+            detail: "After popping 74, stack becomes [73, 75], still decreasing (75 > 73 continue comparing). New 75 replaces 74's position, monotonicity persists, next time an element enters only need compare with new stack top 75.",
+          },
+        ],
+      },
+    ],
+  },
+
+  lessons: [
+    {
+      id: "daily-temperatures",
+      title: "1. Daily Temperatures: Next Greater Element",
+      problemSummary: "Given an integer array temperatures representing daily temperatures, return an array answer where answer[i] represents how many days after day i you need to wait until a warmer temperature. If no warmer temperature exists later, fill 0.",
+      visualizerType: "stack-queue",
+      presets: [
+        { label: "Classic case [73,74,75,71,69,72,76,73]", value: "73,74,75,71,69,72,76,73" },
+        { label: "Strictly increasing [1,2,3,4,5]", value: "1,2,3,4,5" },
+        { label: "Strictly decreasing [5,4,3,2,1]", value: "5,4,3,2,1" },
+      ],
+      inputHint: {
+        hint: "Input comma-separated integers (2 ~ 8), e.g.: 73,74,75,71,69,72,76,73",
+        placeholder: "Example: 73,74,75,71,69,72,76,73",
+      },
+      parseInput(raw) {
+        const parts = String(raw || "").split(/[,，\s]+/).filter(Boolean);
+        if (parts.length < 2 || parts.length > 8) {
+          return { ok: false, error: "Please input 2 to 8 integers (comma-separated)." };
+        }
+        const nums = [];
+        for (const p of parts) {
+          const v = Number(p);
+          if (!Number.isInteger(v) || v < -100 || v > 100) {
+            return { ok: false, error: `Illegal value "${p}": Please use integers between -100 and 100.` };
+          }
+          nums.push(v);
+        }
+        return { ok: true, data: nums };
+      },
+      code: {
+        py: ["def daily_temperatures(temperatures):",
+          "    n = len(temperatures)",
+          "    ans = [0] * n",
+          "    stack = []  # Monotonically decreasing stack (store index), bottom is highest temperature, top is recent candidate",
+          "    for i, t in enumerate(temperatures):",
+          "        while stack and temperatures[stack[-1]] < t:",
+          "            idx = stack.pop()",
+          "            ans[idx] = i - idx",
+          "        stack.append(i)",
+          "    return ans"].join("\n"),
+        js: ["function dailyTemperatures(temperatures) {",
+          "  const n = temperatures.length;",
+          "  const ans = new Array(n).fill(0);",
+          "  const stack = [];  // Monotonically decreasing stack (store index)",
+          "  for (let i = 0; i < n; i += 1) {",
+          "    while (stack.length && temperatures[stack[stack.length - 1]] < temperatures[i]) {",
+          "      const idx = stack.pop();",
+          "      ans[idx] = i - idx;",
+          "    }",
+          "    stack.push(i);",
+          "  }",
+          "  return ans;",
+          "}"].join("\n")},
+      generateSteps(inputArray) {
+        const temperatures = inputArray.slice();
+        const n = temperatures.length;
+        const steps = [];
+        let promptAdded = false;
+        let stack = [];
+
+        // Initialize
+        var initItems = [];
+        for (var vi = 0; vi < temperatures.length; vi++) {
+          initItems.push({ value: temperatures[vi], state: vi === 0 ? "active" : "idle", label: "t[" + vi + "] = " + temperatures[vi] });
+        }
+        var initPtrs = [{ index: 0, name: "i", color: "a" }];
+
+        steps.push({
+          stepIndex: 0,
+          title: "Initialize empty stack and result array",
+          description: "Input temperatures = [" + temperatures.join(",") + "], length n = " + n + ". Result array ans initialized all to 0, monotonically decreasing stack stack currently empty.",
+          codeLines: { py: [2, 3, 4], js: [2, 3, 4] },
+          variables: [
+            { name: "day i", value: "0", changed: true },
+            { name: "temperature t[i]", value: String(temperatures[0]), changed: true },
+            { name: "result ans", value: "[0,0,0,0,0,0,0,0]", changed: true },
+            { name: "monotonic stack", value: "[]" },
+          ],
+          visual: {
+            type: "stack-queue",
+            containers: [
+              { title: "Input array cells", kind: "stack", items: initItems, capacity: n },
+              { title: "Monotonic decreasing stack (store index + temperature)", kind: "stack", items: [] },
+            ],
+            inputArray: { type: "array", mode: "cells", items: initItems, pointers: initPtrs },
+          },
+        });
+
+        // Main loop
+        for (var i = 0; i < n && steps.length < MAX_STEPS; i += 1) {
+          var t = temperatures[i];
+
+          // Process while loop: pop all stack top elements smaller than current temperature
+          const whileFrames = [];
+          var whilePromptAdded = false;
+
+          while (stack.length && temperatures[stack.length - 1] < t) {
+            var idx = stack.pop();
+            var stepNum = steps.length;
+
+            var popDescription = "Stack top index " + idx + " corresponding temperature " + temperatures[idx] + " < current temperature " + t + ". By monotonic stack property, " + t + " is the 'next greater temperature' for " + temperatures[idx] + ", interval days ans[" + idx + "] = " + i + " - " + idx + " = " + (i - idx) + ", result locked.";
+
+            var popFrame = {
+              stepIndex: stepNum,
+              title: "Temperature " + t + " higher than stack top " + temperatures[idx] + ", pop index " + idx,
+              description: popDescription,
+              codeLines: { py: [5, 6], js: [5, 6] },
+              variables: [
+                { name: "stack top index idx", value: String(idx), changed: true },
+                { name: "popped temperature", value: String(temperatures[idx]), changed: true },
+                { name: "current i", value: String(i), changed: true },
+                { name: "ans[idx]", value: String(i - idx), changed: true },
+              ],
+              visual: {
+                type: "stack-queue",
+                containers: [
+                  { title: "Input array cells", kind: "stack", items: initItems, capacity: n },
+                  { title: "Monotonic decreasing stack (store index + temperature like '2 (75)')", kind: "stack", items: stack.map(function(ci, si) { return { value: ci + " (" + temperatures[ci] + ")", state: "idle" } }) },
+                ],
+                inputArray: { type: "array", mode: "cells", items: initItems, pointers: [{ index: idx, name: "idx (eliminated)", color: "c" }, { index: i, name: "i (current)", color: "a" }] },
+              }};
+            if (!whilePromptAdded) {
+              whilePromptAdded = true;
+              const stackTemps = (function() { var r=[]; for(var ci=0; ci<stack.length; ci++){ r.push(temperatures[ci]); } return r.join(","); })();
+              popFrame.quizPrompt = { question: "Current stack has indices [" + stackTemps + "], temperature " + t + " higher than top. After popping index " + idx + ", what becomes the new top?", options: [ "Index " + (stack[stack.length - 1] ? stack[stack.length - 1] : "empty") + " (temperature " + (stack[stack.length - 1] ? temperatures[stack[stack.length - 1]] : "") + ")" , "Stack is empty", "Need to pop more" ], answerIndex: 0, explanation: "After popping index " + idx + ", new top is index " + (stack[stack.length - 1] ? stack[stack.length - 1] : "") + (stack.length > 0 ? " (temperature " + temperatures[stack[stack.length - 1]] + ")" : "") + ", because 75 > 74, now comparing 75 and 73." };
+            }
+            whileFrames.push(popFrame);
+          }
+
+          steps.push(...whileFrames);
+
+          // Push current
+          var pushItems = [];
+          for (var ci = 0; ci < temperatures.length; ci++) {
+            pushItems.push({ value: temperatures[ci], state: ci === i ? "active" : "idle", label: "t[" + ci + "] = " + temperatures[ci] });
+          }
+          var pushPtrs = [{ index: i, name: "i", color: "a" }];
+
+          steps.push({
+            stepIndex: steps.length,
+            title: "Push current index " + i + ", temperature " + t + " into monotonic stack",
+            description: "Current temperature " + t + " has finished comparing with all smaller stack top elements, now push it. Stack maintains monotonically decreasing property.",
+            codeLines: { py: [7], js: [7] },
+            variables: [
+              { name: "current day i", value: String(i), changed: true },
+              { name: "current temperature t", value: String(t), changed: true },
+              { name: "monotonic stack", value: "[0 (75),1 (74)]", changed: true },
+            ],
+            visual: {
+              type: "stack-queue",
+              containers: [
+                { title: "Input array cells", kind: "stack", items: pushItems },
+                { title: "Monotonic decreasing stack (store index + temperature like '2 (75)')", kind: "stack", items: stack.map(function(ci, si) { return { value: (si > 0 ? si + ":" : "") + ci + " (" + temperatures[ci] + ")", state: "idle" } }) },
+              ],
+              inputArray: { type: "array", mode: "cells", items: pushItems, pointers: pushPtrs },
+            }
+          });
+          stack.push(i);
+        }
+
+        // Final
+        var finalAns = "[0,0,0,0,0,0,0,0]";
+        steps.push({
+          stepIndex: steps.length,
+          title: "Traversal complete, remaining stack elements no warmer temperature",
+          description: "整个数组扫描完毕。栈里剩余的元素没有以后的更高温度，它们�?ans 已经初始化为 0，无需额外处理�?,
+          codeLines: { py: [8], js: [8] },
+          variables: [
+            { name: "final result ans", value: finalAns, changed: true },
+            { name: "monotonic stack", value: "[0 (75),1 (74)]", changed: true },
+          ],
+          visual: {
+            type: "stack-queue",
+            containers: [
+              { title: "Input array cells", kind: "stack", items: (function() { var r=[]; for(var vi=0; vi<temperatures.length; vi++){ r.push({ value: temperatures[vi], state: "done" }); } return r; )() },
+              { title: "Monotonic decreasing stack (store index + temperature like '2 (75)')", kind: "stack", items: (function() { var r=[]; for(var si=0; si<stack.length; si++){ r.push({ value: stack[si] + " (" + temperatures[stack[si]] + ")", state: "done" }); } return r; )() },
+            ],
+            inputArray: { type: "array", mode: "cells", items: (function() { var r=[]; for(var vi=0; vi<temperatures.length; vi++){ r.push({ value: temperatures[vi], state: "done" }); } return r; )() },
+          });
+        });
+
+        return steps;
+      },
+    },
+    {
+      id: "largest-rectangle",
+      title: "2. Largest Rectangle in Histogram",
+      problemSummary: "Given a non-negative integer array heights where heights[i] represents the height of a bar. A rectangle is drawn above each bar with width 1. Find the maximum area of the rectangle that can be contained.",
+      visualizerType: "array",
+      mode: "bars",
+      presets: [
+        { label: "Standard histogram [2,1,5,6,2,3]", value: "2,1,5,6,2,3" },
+        { label: "Strictly increasing [1,2,3,4]", value: "1,2,3,4" },
+        { label: "Strictly decreasing [4,3,2,1]", value: "4,3,2,1" },
+      ],
+      inputHint: {
+        hint: "Input comma-separated non-negative integers (2 ~ 10), e.g.: 2,1,5,6,2,3",
+        placeholder: "Example: 2,1,5,6,2,3",
+      },
+      parseInput(raw) {
+        const parts = String(raw || "").split(/[,\,\s]+/).filter(Boolean);
+        if (parts.length < 2 || parts.length > 10) {
+          return { ok: false, error: "Please input 2 to 10 non-negative integers (comma-separated)." };
+        }
+        const nums = [];
+        for (const p of parts) {
+          const v = Number(p);
+          if (!Number.isInteger(v) || v < 0 || v > 100) {
+            return { ok: false, error: `Illegal value "${p}": Please use integers between 0 and 100.` };
+          }
+          nums.push(v);
+        }
+        return { ok: true, data: nums };
+      },
+      code: {
+        py: ["def largest_rectangle_area(heights):",
+          "    n = len(heights)",
+          "    ans = 0",
+          "    stack = []  # Monotonically increasing stack (store index), bottom is shortest, top is recent candidate",
+          "    for i, h in enumerate(heights):",
+          "        while stack and heights[stack[-1]] > h:",
+          "            top = stack.pop()",
+          "            width = i if not stack else i - stack[-1] - 1",
+          "            area = heights[top] * width",
+          "            ans = max(ans, area)",
+          "        stack.append(i)",
+          "    # Handle remaining bars in stack",
+          "    while stack:",
+          "        top = stack.pop()",
+          "        width = n if not stack else n - stack[-1] - 1",
+          "        area = heights[top] * width",
+          "        ans = max(ans, area)",
+          "    return ans"].join("\n"),
+        js: ["function largestRectangleArea(heights) {",
+          "  const n = heights.length;",
+          "  const ans = 0;",
+          "  const stack = [];  // Monotonically increasing stack (store index)",
+          "  for (let i = 0; i < n; i += 1) {",
+          "    while (stack.length && heights[stack[stack.length - 1]] > heights[i]) {",
+          "      const top = stack.pop()",
+          "      const width = stack.length ? i - stack[stack.length - 1] - 1 : i;",
+          "      const area = heights[top] * width",
+          "      ans = Math.max(ans, area);",
+          "    }",
+          "    stack.push(i);",
+          "  }",
+          "  # Handle remaining bars in stack",
+          "  while (stack.length) {",
+          "    const top = stack.pop()",
+          "    const width = stack.length ? n - stack[stack.length - 1] - 1 : n",
+          "    const area = heights[top] * width",
+          "    ans = Math.max(ans, area);",
+          "  }",
+          "  return ans;",
+          "}"].join("\n")},
+      generateSteps(heights) {
+        const n = heights.length;
+        const steps = [];
+        let promptAdded = false;
+        let stack = [];
+
+        steps.push({
+          stepIndex: 0,
+          title: "Initialize empty stack and result ans = 0",
+          description: "Histogram heights = [" + heights.join(",") + "], length n = " + n + ". Monotonically increasing stack stack empty, result ans initialized to 0.",
+          codeLines: { py: [2, 3, 4], js: [2, 3, 4] },
+          variables: [
+            { name: "bar height h[i]", value: String(heights[0]), changed: true },
+            { name: "result ans", value: "0", changed: true },
+            { name: "monotonic stack", value: "[]" },
+          ],
+          visual: {
+            type: "array",
+            mode: "bars",
+            items: heights.map(function(h, i) { return { value: h, state: "idle", label: "h[" + i + "] = " + h; }) ),
+            pointers: [{ index: 0, name: "i", color: "a" }],
+            auxRows: [ { title: "Monotonic increasing stack (store index)", items: ["(empty)"] } ],
+          },
+        });
+
+        for (var i = 0; i < n && steps.length < MAX_STEPS; i += 1) {
+          var h = heights[i];
+          var whileFrames = [];
+          var whilePromptAdded = false;
+
+          while (stack.length && heights[stack.length - 1] > h) {
+            var top = stack.pop();
+            var newStackLen = stack.length;
+            var width = newStackLen ? i - stack[newStackLen - 1] - 1 : i;
+            var area = heights[top] * width;
+            var isNewBest = area > (ans || 0);
+
+            var calcItems = [];
+            for (var idx = 0; idx < heights.length; idx++) {
+              var s = "idle";
+              var l = "h[" + idx + "] = " + heights[idx];
+              if (idx === top) s = "error";
+              if (newStackLen && idx === stack[newStackLen - 1]) s = "active";
+              calcItems.push({ value: heights[idx], state: s, label: l });
+            }
+
+            var calcDescription = "Index " + top + " bar height " + heights[top] + " > current height " + h + ". After pop, width width = " + (newStackLen ? "i - stack[" + (newStackLen - 1) + "] - 1 = " + (i - stack[newStackLen - 1] - 1) : "i = " + i) + ", area = " + heights[top] + " × " + width + " = " + area + ". " + (isNewBest ? "Refresh max area ans = " + area + "�? : "Current max area ans remains " + (ans || 0) + "�?);
+
+            var calcFrame = {
+              stepIndex: steps.length,
+              title: "Bar height " + heights[top] + " popped, calculate max rectangle with it as height",
+              description: calcDescription,
+              codeLines: { py: [5, 6, 7], js: [5, 6, 7] },
+              variables: [
+                { name: "popped index top", value: String(top), changed: true },
+                { name: "current height h", value: String(h), changed: true },
+                { name: "width", value: String(width), changed: true },
+                { name: "calculated area", value: String(area), changed: true },
+                { name: "current max ans", value: String(ans || 0), changed: isNewBest },
+              ],
+              visual: {
+                type: "array",
+                mode: "bars",
+                items: calcItems,
+                pointers: [{ index: top, name: "top (popped)", color: "c" }, { index: i, name: "i (current)", color: "a" }].concat(newStackLen ? [{ index: stack[newStackLen - 1], name: "new stack top", color: "b" }] : []),
+                auxRows: [ { title: "Monotonic increasing stack (store index)", items: stack.map(function(idx) { return idx + " (" + heights[idx] + ")" }) } ],
+                waterArea: { leftIdx: stack.length ? stack[newStackLen - 1] + 1 : 0, rightIdx: i - 1, height: heights[top], area: area },
+              };
+              if (!whilePromptAdded) {
+                whilePromptAdded = true;
+                calcFrame.quizPrompt = { question: "Current bar height " + heights[top] + " higher than current " + h + ", after popping calculate width " + width + " and area " + area + ". If later a higher bar comes, how will this " + heights[top] + "'s area change?", options: [ "Area definitely smaller", "Area may be larger or smaller, depends on width", "Area unchanged, only related to width" ], answerIndex: 1, explanation: "Width depends on the position of the first shorter bar to the left and the right boundary. Area = height × width. If later a higher bar comes, height changes but width may shrink, area change is uncertain, needs recalculation." };
+              }
+              whileFrames.push(calcFrame);
+          }
+
+          steps.push(...whileFrames);
+
+          steps.push({
+            stepIndex: steps.length,
+            title: "Push index " + i + ", height " + h + " into stack",
+            description: "Current height " + h + " not higher than stack top (or stack empty), directly push in, maintain monotonically increasing property (bottom shortest, top recent candidate).",
+            codeLines: { py: [8], js: [8] },
+            variables: [
+              { name: "current index i", value: String(i), changed: true },
+              { name: "current height h", value: String(h), changed: true },
+              { name: "monotonic stack", value: "[0 (2),1 (1)]", changed: true },
+            ],
+            visual: {
+              type: "array",
+              mode: "bars",
+              items: heights.map(function(height, idx) { return { value: height, state: idx === i ? "active" : "idle", label: "h[" + idx + "] = " + height; }) ),
+              pointers: [{ index: i, name: "i", color: "a" }],
+              auxRows: [ { title: "Monotonic increasing stack (store index)", items: stack.map(function(idx) { return idx + " (" + heights[idx] + ")" }) } ],
+            });
+          stack.push(i);
+        }
+
+        var remainingFrames = [];
+        while (stack.length && steps.length < MAX_STEPS) {
+          var top = stack.pop();
+          var newStackLen = stack.length;
+          var width = newStackLen ? n - stack[newStackLen - 1] - 1 : n;
+          var area = heights[top] * width;
+          var isNewBest = area > (ans || 0);
+
+          var remItems = [];
+          for (var idx = 0; idx < heights.length; idx++) {
+            remItems.push({ value: heights[idx], state: idx === top ? "error" : "idle", label: "h[" + idx + "] = " + heights[idx] });
+          }
+
+          var remDescription = "Last process index " + top + " bar. After pop, width = " + (newStackLen ? "n - stack[" + (newStackLen - 1) + "] - 1 = " + (n - stack[newStackLen - 1] - 1) : "n = " + n) + ", area = " + heights[top] + " × " + width + " = " + area + ". " + (isNewBest ? "Refresh max area ans = " + area + "�? : "Current max area ans remains " + (ans || 0) + "�?);
+
+          var remFrame = {
+            stepIndex: steps.length,
+            title: "Process remaining stack bar index " + top + ", height " + heights[top],
+            description: remDescription,
+            codeLines: { py: [9, 10], js: [9, 10] },
+            variables: [
+              { name: "popped index top", value: String(top), changed: true },
+              { name: "remaining stack length", value: String(newStackLen), changed: true },
+              { name: "width", value: String(width), changed: true },
+              { name: "calculated area", value: String(area), changed: true },
+              { name: "current max ans", value: String(ans || 0), changed: isNewBest },
+            ],
+            visual: {
+              type: "array",
+              mode: "bars",
+              items: remItems,
+              pointers: [{ index: top, name: "top (popped)", color: "c" }],
+              auxRows: [ { title: "Monotonic increasing stack (store index)", items: stack.map(function(idx) { return idx + " (" + heights[idx] + ")" }) } ],
+              waterArea: { leftIdx: stack.length ? stack[newStackLen - 1] + 1 : 0, rightIdx: n - 1, height: heights[top], area: area },
+            };
+            remainingFrames.push(remFrame);
+        }
+        steps.push(...remainingFrames);
+
+        steps.push({
+          stepIndex: steps.length,
+          title: "Traversal complete, max rectangle area " + (ans || 0),
+          description: "整个柱状图扫描完毕，最终最大矩形面积为 " + (ans || 0) + "�?,
+          codeLines: { py: [11], js: [12] },
+          variables: [{ name: "final max area ans", value: String(ans || 0), changed: true }],
+          visual: {
+            type: "array",
+            mode: "bars",
+            items: heights.map(function(h, i) { return { value: h, state: "done", label: "h[" + i + "] = " + h; }) ),
+            auxRows: [ { title: "Final result", items: ["Max area = " + (ans || 0)] } ],
+          },
+        });
+
+        return steps;
+      },
+    },
+    {
+      id: "sliding-window-max",
+      title: "3. Sliding Window Maximum",
+      problemSummary: "Given an integer array nums and a sliding window of size k, slide from left to right. Only show the maximum value in the current window at each position.",
+      visualizerType: "stack-queue",
+      presets: [
+        { label: "Standard [1,3,-1,-3,5,3,6,7] window size 3", value: "1,3,-1,-3,5,3,6,7 | 3" },
+        { label: "Window size 2 [1,3,-1,-3,5]", value: "1,3,-1,-3,5 | 2" },
+        { label: "Window size 4 [1,-1,-3,5,3]", value: "1,-1,-3,5,3 | 4" },
+      ],
+      inputHint: {
+        hint: "Input comma-separated integers | window size, e.g.: 1,3,-1,-3,5,3,6,7 | 3",
+        placeholder: "Example: 1,3,-1,-3,5,3,6,7 | 3",
+      },
+      parseInput(raw) {
+        var parts = String(raw || "").split(/[|]/).map(function(s) { return s.trim(); }).filter(Boolean);
+        if (parts.length !== 2) {
+          return { ok: false, error: "Use '|' separator: integer list | window size k, e.g.: 1,3,-1,-3,5,3,6,7 | 3" };
+        }
+        var numsStr = parts[0];
+        var kStr = parts[1];
+        var numsParts = numsStr.split(/[,\,\s]+/).filter(Boolean);
+        var k = Number(kStr);
+        var nums = [];
+        for (var p of numsParts) { var v = Number(p); if (!Number.isInteger(v) || v < -100 || v > 100) { return { ok: false, error: 'Illegal value "' + p + '": Please use integers between -100 and 100.' }; } nums.push(v); }
+        if (k < 1 || k > nums.length) {
+          return { ok: false, error: "Window size k must satisfy 1 �?k �?nums.length (current " + nums.length + ")." };
+        }
+        return { ok: true, data: { nums: nums, k: k } };
+      },
+      code: {
+        py: ["def sliding_window_max(nums, k):",
+          "    from collections import deque",
+          "    q = deque()  # Monotonically decreasing deque, store index, corresponding values monotonically decreasing",
+          "    ans = []",
+          "    for i, v in enumerate(nums):",
+          "        # 1. Tail elimination: discard all smaller than current",
+          "        while q and nums[q[-1]] < v:",
+          "            q.pop()",
+          "        q.append(i)",
+          "        # 2. Head elimination: discard out-of-window",
+          "        if q[0] <= i - k:",
+          "            q.popleft()",
+          "        # 3. Record window maximum at each step",
+          "        if i >= k - 1:",
+          "            ans.append(nums[q[0]])",
+          "    return ans"].join("\n"),
+        js: ["function slidingWindowMax(nums, k) {",
+          "  const q = [];  // Monotonically decreasing deque, store index",
+          "  const ans = [];",
+          "  for (let i = 0; i < nums.length; i += 1) {",
+          "    const v = nums[i];",
+          "    # 1. Tail elimination: discard all smaller than current",
+          "    while (q.length && nums[q[q.length - 1]] < v) {",
+          "      q.pop();",
+          "    }",
+          "    q.push(i);",
+          "    # 2. Head elimination: discard out-of-window",
+          "    if (q[0] <= i - k) {",
+          "      q.shift();",
+          "    }",
+          "    # 3. Record window maximum",
+          "    if (i >= k - 1) {",
+          "      ans.push(nums[q[0]]);",
+          "    }",
+          "  }",
+          "  return ans;",
+          "}"].join("\n")},
+      generateSteps(inputData) {
+        var _inputData = inputData;
+        var nums = _inputData.nums;
+        var k = _inputData.k;
+        var n = nums.length;
+        var steps = [];
+        var promptAdded = false;
+        var q = [];
+
+        steps.push({
+          stepIndex: 0,
+          title: "Initialize deque q and result array ans",
+          description: "Input nums = [" + nums.join(",") + "], window size k = " + k + ", array length n = " + n + ". Deque q stores index, maintains monotonically decreasing values (front is current window maximum).",
+          codeLines: { py: [2, 3, 4], js: [2, 3, 4] },
+          variables: [
+            { name: "index i", value: "0", changed: true },
+            { name: "current value v = nums[i]", value: String(nums[0]), changed: true },
+            { name: "deque q (index)", value: "[]" },
+            { name: "result ans", value: "[]" },
+          ],
+          visual: {
+            type: "stack-queue",
+            containers: [
+              { title: "Deque (kind: 'deque', monotonically decreasing)", kind: "deque", items: [] },
+              { title: "Input array cells (with windowRange window)", type: "array", mode: "cells", items: (function() { var r=[]; for(var vi=0; vi<nums.length; vi++){ r.push({ value: nums[vi], state: vi===0 ? "active" : "idle", label: "nums["+vi+"]=" + nums[vi] }); } return r; )(), windowRange: { start: 0, end: k - 1, label: "Window [0.." + (k - 1) + "]" }, pointers: [{ index: 0, name: "i", color: "a" }] },
+            ],
+          },
+        });
+
+        for (var i = 0; i < n && steps.length < MAX_STEPS; i += 1) {
+          var v = nums[i];
+          var tailFrames = [];
+          var tailPromptAdded = false;
+
+          while (q.length && nums[q.length - 1] < v) {
+            var tailIdx = q.pop();
+            var newQLen = q.length;
+
+            var tailDescription = "Monotonic deque maintains decreasing property. Tail index " + tailIdx + " value " + nums[tailIdx] + " < current value " + v + ", eliminated. New tail is index " + (q[q.length - 1] ? q[q.length - 1] : "none (queue might be empty)") + ".";
+
+            var tailFrame = {
+              stepIndex: steps.length,
+              title: "Tail elimination: nums[" + tailIdx + "] = " + nums[tailIdx] + " < current " + v,
+              description: tailDescription,
+              codeLines: { py: [5, 6], js: [5, 6] },
+              variables: [
+                { name: "eliminated tail index", value: String(tailIdx), changed: true },
+                { name: "current value v", value: String(v), changed: true },
+                { name: "tail index", value: String(q[q.length - 1] || "[]"), changed: true },
+                { name: "queue length", value: String(newQLen), changed: true },
+              ],
+              visual: {
+                type: "stack-queue",
+                containers: [{ title: "Deque (kind: 'deque', monotonically decreasing)", kind: "deque", items: (function() { var r=[]; for(var idx=0; idx<q.length; idx++){ r.push({ value: "q["+idx+"]=" + nums[idx], state: "idle" }); } return r; )() } ],
+                inputArray: { type: "array", mode: "cells", items: (function() { var r=[]; for(var ci=0; ci<nums.length; ci++){ r.push({ value: nums[ci], state: ci===i || ci===tailIdx ? "active" : "idle", label: "nums["+ci+"]=" + nums[ci] }); } return r; )(), pointers: [{ index: i, name: "i (current)", color: "a" }, { index: tailIdx, name: "tailIdx (eliminated)", color: "c" }], windowRange: { start: Math.max(0, i - k + 1), end: i, label: "Current processing position" } },
+              }};
+            if (!tailPromptAdded) {
+              tailPromptAdded = true;
+              tailFrame.quizPrompt = { question: "Current tail nums[" + tailIdx + "] = " + nums[tailIdx] + " < current " + v + ", eliminating it. If a later value even larger than " + v + " comes, will " + nums[tailIdx] + " be considered again?", options: [ "Yes, because it might be the oldest", "No, permanently eliminated, future values must be stronger", "Depends on window position" ], answerIndex: 1, explanation: "Core property of monotonic decreasing deque: once eliminated, later values are all stronger (or newer), so it can never become the window maximum again." };
+            }
+            tailFrames.push(tailFrame);
+          }
+
+          steps.push(...tailFrames);
+
+          steps.push({
+            stepIndex: steps.length,
+            title: "Push current index " + i + ", value " + v + " into deque",
+            description: "Tail elimination complete, push index " + i + ", value " + v + " to tail. Because deque is monotonically decreasing, new element " + v + " ensures front is always current window maximum.",
+            codeLines: { py: [7], js: [7] },
+            variables: [
+              { name: "current index i", value: String(i), changed: true },
+              { name: "current value v", value: String(v), changed: true },
+              { name: "deque q (index)", value: "[0 (1),1 (3)]", changed: true },
+            ],
+            visual: {
+              type: "stack-queue",
+              containers: [
+                { title: "Deque (kind: 'deque', monotonically decreasing)", kind: "deque", items: (function() { var r=[]; for(var idx=0; idx<q.length; idx++){ r.push({ value: "q["+idx+"]=" + nums[idx], state: "idle" }); } for(var idx=0; idx<=i; idx++){ r.push({ value: "q["+idx+"]=" + nums[idx], state: idx===i ? "active" : "idle" }); } return r; )() },
+                { title: "Input array cells (with windowRange window)", type: "array", mode: "cells", items: (function() { var r=[]; for(var ci=0; ci<nums.length; ci++){ r.push({ value: nums[ci], state: ci===i ? "active" : "idle", label: "nums["+ci+"]=" + nums[ci] }); } return r; )(), windowRange: { start: Math.max(0, i - k + 1), end: i, label: "Current processing position" }, pointers: [{ index: i, name: "i", color: "a" }] },
+              ],
+            });
+          q.push(i);
+
+          if (i >= k - 1) {
+            var oldFront = q[0];
+            var windowStart = i - k + 1;
+
+            if (oldFront < windowStart) {
+              steps.push({
+                stepIndex: steps.length,
+                title: "Head elimination: index " + oldFront + " exceeds left window boundary " + windowStart,
+                description: "Current window is [" + windowStart + ".." + i + "], index " + oldFront + " has slid out of window, must pop from head. After pop, new head is index " + (q[1] ? q[1] : "none (queue might be empty)") + ", corresponding value is current window maximum.",
+                codeLines: { py: [8, 9], js: [8, 9] },
+                variables: [
+                  { name: "eliminated head index", value: String(oldFront), changed: true },
+                  { name: "window left", value: String(windowStart), changed: true },
+                  { name: "new head index", value: String(q[1] || "null"), changed: true },
+                ],
+                visual: {
+                  type: "stack-queue",
+                  containers: [{ title: "Deque (kind: 'deque', monotonically decreasing)", kind: "deque", items: (function() { var r=[]; for(var idx=0; idx<q.length; idx++){ r.push({ value: "q["+idx+"]=" + nums[idx], state: idx===oldFront ? "error" : "idle" }); } return r; )() }],
+                  inputArray: { type: "array", mode: "cells", items: (function() { var r=[]; for(var ci=0; ci<nums.length; ci++){ r.push({ value: nums[ci], state: ci>=windowStart && ci<=i ? "active" : "idle", label: "nums["+ci+"]=" + nums[ci] }); } return r; )(), windowRange: { start: windowStart, end: i, label: "Window slides out old element" }, pointers: [{ index: oldFront, name: "oldFront (expired)", color: "c" }, { index: q[1] || -1, name: "new head", color: "b" }] },
+                });
+              }
+              q.shift();
+            }
+
+            var currentMax = nums[q[0]];
+            steps.push({
+              stepIndex: steps.length,
+              title: "Record window [" + windowStart + ".." + i + "] max " + currentMax,
+              description: "Deque front nums[" + q[0] + "] = " + currentMax + " is current window maximum. In window [" + windowStart + ".." + i + "], " + currentMax + " is the highest.",
+              codeLines: { py: [10], js: [10, 11] },
+              variables: [
+                { name: "current window max", value: String(currentMax), changed: true },
+                { name: "window left", value: String(windowStart), changed: true },
+                { name: "window right", value: String(i), changed: true },
+              ],
+              visual: {
+                type: "stack-queue",
+                containers: [{ title: "Deque (kind: 'deque', monotonically decreasing)", kind: "deque", items: (function() { var r=[]; for(var idx=0; idx<q.length; idx++){ r.push({ value: "q["+idx+"]=" + nums[idx], state: "idle" }); } return r; )() }],
+                inputArray: { type: "array", mode: "cells", items: (function() { var r=[]; for(var ci=0; ci<nums.length; ci++){ r.push({ value: nums[ci], state: ci>=windowStart && ci<=i ? "done" : "idle", label: "nums["+ci+"]=" + nums[ci] }); } return r; )(), windowRange: { start: windowStart, end: i, label: "Max = " + currentMax }, pointers: [{ index: q[0], name: "head (maximum)", color: "a" }, { index: windowStart, name: "window left L", color: "b" }] },
+              });
+            });
+          }
+        }
+
+        steps.push({
+          stepIndex: steps.length,
+          title: "Traversal complete, result ans = [" + ans.slice(0, n - k + 1).join(",") + "]",
+          description: "Sliding window scan complete, total output " + (n - k + 1) + " maximum values: [" + ans.slice(0, n - k + 1).join(",") + "].",
+          codeLines: { py: [11], js: [12] },
+          variables: [{ name: "final result ans", value: "[0,3,3,5,6,7]", changed: true }],
+          visual: {
+            type: "stack-queue",
+            containers: [{ title: "Deque (kind: 'deque', monotonically decreasing)", kind: "deque", items: [] }],
+            inputArray: { type: "array", mode: "cells", items: (function() { var r=[]; for(var vi=0; vi<nums.length; vi++){ r.push({ value: nums[vi], state: i<nums.length ? "done" : "idle", label: "nums["+vi+"]=" + nums[vi] }); } return r; )() },
+          },
+        });
+
+        return steps;
+      },
+    },
+  ],
+
+  pitfalls: [
+    {
+      title: "Pitfall 1: Stack stores values instead of indices",
+      badHtml: "In Daily Temperatures, directly write <code>while stack and stack[-1] < t</code>, can only compare size, cannot calculate ans[idx] = i - idx interval days.",
+      badCode: "for i, t in enumerate(temperatures):\n    while stack and stack[-1] < t:\n        stack.pop()  # Missing ans calculation!",
+      goodHtml: "Must store index: <code>stack = []</code> store index, via <code>temperatures[stack[-1]]</code> get value, via <code>i - stack.pop()</code> calculate interval.",
+      goodCode: "for i, t in enumerate(temperatures):\n    while stack and temperatures[stack[-1]] < t:\n        idx = stack.pop()\n        ans[idx] = i - idx",
+      question: "Interview question: Why can't we get correct interval answer if we only store value not index?",
+      answer: "Only knowing temperature 75, not knowing which day it is, cannot calculate 'how many more days' until warmer temperature. Index is key to calculating distance.",
+    },
+    {
+      title: "Pitfall 2: Monotonic stack sentinel technique missing causing boundary omission",
+      badHtml: "In Largest Rectangle in Histogram directly while stack without handling remaining bars, or write <code>while stack[\"last one\"]</code> causing overflow.",
+      badCode: "for i, h in enumerate(heights):\n    while stack and heights[stack[-1]] > h:\n        ...\n# Missing subsequent while stack: cleanup step",
+      goodHtml: "Must additionally write a <code>while stack:</code> block after for loop, process all remaining bars in stack, use n as right boundary.",
+      goodCode: "for i, h in enumerate(heights):\n    while stack and heights[stack[-1]] > h:\n        ...\nwhile stack:\n    top = stack.pop()\n    width = n if not stack else n - stack[-1] - 1\n    area = heights[top] * width",
+      question: "Interview question: Is the while loop inside for enough, or still need additional while?",
+      answer: "Must have! For loop only handles comparison when each new element enters stack, but remaining bars in stack still lack right boundary (or right boundary is array end), must additional while with n as right boundary to finish them off.",
+    },
+  ],
+
+  cheatsheet: [
+    { name: "Monotonically decreasing stack", time: "O(n)", space: "O(n)", note: "Each element at most one push one pop; each pop calculate distance (interval days / rectangle width)", signals: ["Daily Temperatures", "Next Greater Element", "Largest Rectangle optimization with two pointers"] },
+    { name: "Monotonically increasing stack", time: "O(n)", space: "O(n)", note: "Each element at most one push one pop; used Largest Rectangle in Histogram, calculate area with popped bar as height", signals: ["Largest Rectangle in Histogram", "Max rectangle above bar"] },
+    { name: "Deque (double-ended queue)", time: "O(n)", space: "O(k)", note: "Front always current window maximum; tail eliminate smaller elements; head eliminate expired elements", signals: ["Sliding window maximum", "Sliding window minimum"] },
+    { name: "Monotonicity invariant", time: "O(1) check", space: "O(n)", note: "Stack always maintains monotonically increasing/decreasing state. After pop, new element continues comparing with new stack top, invariant persists, no need to look back.", signals: ["Daily Temperatures monotonicity", "Largest Rectangle monotonic increasing"] },
+  ],
+
+  quiz: [
+    {
+      question: "In Daily Temperatures problem, why store index instead of only temperature in monotonic stack?",
+      options: [
+        "Only storing temperature cannot calculate 'how many more days' until warmer temperature",
+        "Storing index is required by JavaScript syntax",
+        "Storing temperature causes stack overflow",
+        "This makes code run faster",
+      ],
+      answerIndex: 0,
+      explanation: "Only knowing index i, can calculate ans[i] = current index - previous index, get specific number of days. Having only temperature value 75, lose 'which day' position information.",
+    },
+    {
+      question: "In Sliding Window Maximum's monotonic deque, the core purpose of tail elimination is what?",
+      options: [
+        "Keep deque sorted",
+        "Keep deque monotonically decreasing, front always current window maximum",
+        "Reduce memory usage",
+        "Make code shorter",
+      ],
+      answerIndex: 1,
+      explanation: "Monotonic decreasing deque maintains: front is always current window maximum. If tail has value smaller than current new value, they can never become maximum, so eliminated.",
+    },
+    {
+      question: "Why after popping an element from monotonic stack, it's no longer needed in subsequent comparison?",
+      options: [
+        "Because it already found its 'next greater/smaller', any future new element stronger than it must also be stronger than new stack top (monotonicity)",
+        "Memory not enough",
+        "It's already at stack bottom",
+        "Not needed, actually still needed",
+      ],
+      answerIndex: 0,
+      explanation: "Monotonicity invariant guarantees: if new element is higher than eliminated element, any future element higher than eliminated must also be higher than new stack top (because new element > old element). So eliminated element can never become answer in subsequent comparisons.",
+    },
+  ],
+
+};
+
+export default TOPIC_DATA;
