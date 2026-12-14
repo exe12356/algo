@@ -447,44 +447,40 @@ const SVG_BUILD_SET = `
 <svg viewBox="0 0 760 360" role="img" aria-label="哈希集合建立与去重视角：输入数组 [100,4,200,1,3,2] 放入 Set" xmlns="http://www.w3.org/2000/svg">
   <rect x="20" y="20" width="720" height="320" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)"/>
   <text x="40" y="52" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">输入数组：[100, 4, 200, 1, 3, 2]</text>
-  <g transform="translate(40, 95)">
-    <g class="state-idle" data-hotspot="h-cell-100" tabindex="0" role="button">
-      <rect x="0" y="0" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-      <text x="35" y="33" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">100</text>
-    </g>
-    <g class="state-idle" data-hotspot="h-cell-4" tabindex="0" role="button" transform="translate(85, 0)">
-      <rect x="0" y="0" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-      <text x="35" y="33" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">4</text>
-    </g>
-    <g class="state-idle" data-hotspot="h-cell-200" tabindex="0" role="button" transform="translate(170, 0)">
-      <rect x="0" y="0" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-      <text x="35" y="33" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">200</text>
-    </g>
-    <g class="state-idle" data-hotspot="h-cell-1" tabindex="0" role="button" transform="translate(255, 0)">
-      <rect x="0" y="0" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-      <text x="35" y="33" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">1</text>
-    </g>
-    <g class="state-idle" data-hotspot="h-cell-3" tabindex="0" role="button" transform="translate(340, 0)">
-      <rect x="0" y="0" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-      <text x="35" y="33" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">3</text>
-    </g>
-    <g class="state-idle" data-hotspot="h-cell-2" tabindex="0" role="button" transform="translate(425, 0)">
-      <rect x="0" y="0" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-      <text x="35" y="33" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">2</text>
-    </g>
+  <g class="state-idle" data-hotspot="h-cell-100" tabindex="0" role="button">
+    <rect x="40" y="95" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="75" y="128" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">100</text>
   </g>
-  <line x1="500" y1="121" x2="555" y2="121" stroke="var(--algo-arrow)" stroke-width="2" marker-end="url(#arrow)"/>
+  <g class="state-idle" data-hotspot="h-cell-4" tabindex="0" role="button">
+    <rect x="125" y="95" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="160" y="128" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">4</text>
+  </g>
+  <g class="state-idle" data-hotspot="h-cell-200" tabindex="0" role="button">
+    <rect x="210" y="95" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="245" y="128" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">200</text>
+  </g>
+  <g class="state-idle" data-hotspot="h-cell-1" tabindex="0" role="button">
+    <rect x="295" y="95" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="330" y="128" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">1</text>
+  </g>
+  <g class="state-idle" data-hotspot="h-cell-3" tabindex="0" role="button">
+    <rect x="380" y="95" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="415" y="128" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">3</text>
+  </g>
+  <g class="state-idle" data-hotspot="h-cell-2" tabindex="0" role="button">
+    <rect x="465" y="95" width="70" height="52" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="500" y="128" text-anchor="middle" font-family="var(--font-mono)" font-size="17" fill="var(--text-primary)">2</text>
+  </g>
+  <line x1="540" y1="121" x2="554" y2="121" stroke="var(--algo-arrow)" stroke-width="2" marker-end="url(#arrow)"/>
   <defs><marker id="arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="var(--algo-arrow)"/></marker></defs>
-  <g transform="translate(560, 95)">
-    <rect x="0" y="0" width="180" height="110" rx="8" fill="var(--bg-surface)" stroke="var(--border-color)" data-hotspot="h-set-size"/>
-    <text x="90" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">Set = {100, 4, 200, 1, 3, 2}</text>
-    <text x="90" y="62" text-anchor="middle" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)">去重后大小：6</text>
-    <text x="90" y="90" text-anchor="middle" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)" data-hotspot="h-set-query" tabindex="0" role="button">O(1) 成员查询</text>
-  </g>
-  <g transform="translate(560, 220)" data-hotspot="h-cell-dup" tabindex="0" role="button">
-    <rect x="0" y="0" width="160" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-    <text x="80" y="26" text-anchor="middle" font-family="var(--font-mono)" font-size="13" fill="var(--text-primary)">重复的 0 只存一份</text>
-    <text x="80" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-secondary)">Set 自动去重</text>
+  <rect x="560" y="95" width="180" height="110" rx="8" fill="var(--bg-surface)" stroke="var(--border-color)" data-hotspot="h-set-size"/>
+  <text x="650" y="126" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-primary)">Set = {100,4,200,1,3,2}</text>
+  <text x="650" y="152" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-secondary)">去重后大小：6</text>
+  <text x="650" y="178" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-secondary)" data-hotspot="h-set-query" tabindex="0" role="button">O(1) 成员查询</text>
+  <g data-hotspot="h-cell-dup" tabindex="0" role="button">
+    <rect x="560" y="220" width="160" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="640" y="244" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-primary)">重复的 0 只存一份</text>
+    <text x="640" y="262" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--text-secondary)">Set 自动去重</text>
   </g>
   <text x="40" y="310" font-family="var(--font-mono)" font-size="14" fill="var(--text-secondary)">每个数字只存一份，重复的 0 也会被 Set 自动去重。</text>
 </svg>
@@ -493,44 +489,42 @@ const SVG_BUILD_SET = `
 const SVG_START_RULE = `
 <svg viewBox="0 0 760 360" role="img" aria-label="起点判定视角：哪些数字是连续序列的起点" xmlns="http://www.w3.org/2000/svg">
   <rect x="20" y="20" width="720" height="320" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)"/>
-  <text x="40" y="52" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">只有 num-1 不在 Set 里，num 才是起点：Set = {100, 4, 200, 1, 3, 2}</text>
-  <g transform="translate(60, 90)">
-    <g data-hotspot="h-start-100" tabindex="0" role="button">
-      <rect x="0" y="0" width="150" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-      <text x="15" y="26" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">100</text>
-      <text x="185" y="26" font-family="var(--font-mono)" font-size="14" fill="var(--text-secondary)">100-1=99 不在集合 → ✓ 起点</text>
-    </g>
-    <g data-hotspot="h-skip-4" tabindex="0" role="button" transform="translate(0, 55)">
-      <rect x="0" y="0" width="150" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" opacity="0.55"/>
-      <text x="15" y="26" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">4</text>
-      <text x="185" y="26" font-family="var(--font-mono)" font-size="14" fill="var(--text-secondary)">4-1=3 在集合 → ✗ 跳过</text>
-    </g>
-    <g data-hotspot="h-start-200" tabindex="0" role="button" transform="translate(0, 110)">
-      <rect x="0" y="0" width="150" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-      <text x="15" y="26" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">200</text>
-      <text x="185" y="26" font-family="var(--font-mono)" font-size="14" fill="var(--text-secondary)">200-1=199 不在集合 → ✓ 起点</text>
-    </g>
-    <g data-hotspot="h-start-1" tabindex="0" role="button" transform="translate(0, 165)">
-      <rect x="0" y="0" width="150" height="44" rx="6" fill="var(--algo-active-bg)" stroke="var(--algo-active-border)"/>
-      <text x="15" y="26" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">1</text>
-      <text x="185" y="26" font-family="var(--font-mono)" font-size="14" fill="var(--text-primary)">1-1=0 不在集合 → ✓ 起点，向右扩张</text>
-    </g>
-    <g data-hotspot="h-skip-3" tabindex="0" role="button" transform="translate(0, 220)">
-      <rect x="0" y="0" width="150" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" opacity="0.55"/>
-      <text x="15" y="26" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">3</text>
-      <text x="185" y="26" font-family="var(--font-mono)" font-size="14" fill="var(--text-secondary)">3-1=2 在集合 → ✗ 跳过</text>
-    </g>
-    <g data-hotspot="h-skip-2" tabindex="0" role="button" transform="translate(0, 275)">
-      <rect x="0" y="0" width="150" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" opacity="0.55"/>
-      <text x="15" y="26" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">2</text>
-      <text x="185" y="26" font-family="var(--font-mono)" font-size="14" fill="var(--text-secondary)">2-1=1 在集合 → ✗ 跳过</text>
-    </g>
-    <g data-hotspot="h-extend" tabindex="0" role="button" transform="translate(240, 165)">
-      <rect x="0" y="0" width="120" height="34" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
-      <text x="60" y="23" text-anchor="middle" font-family="var(--font-mono)" font-size="13" fill="var(--text-primary)">向右扩张：2, 3, 4 均存在</text>
-    </g>
+  <text x="40" y="48" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">只有 num-1 不在 Set 里，num 才是起点：Set = {100, 4, 200, 1, 3, 2}</text>
+  <g data-hotspot="h-start-100" tabindex="0" role="button">
+    <rect x="40" y="66" width="140" height="40" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="55" y="92" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">100</text>
+    <text x="195" y="92" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)">100-1=99 不在集合 → ✓ 起点</text>
   </g>
-  <text x="40" y="342" font-family="var(--font-mono)" font-size="14" fill="var(--text-secondary)">每个序列只从最小的起点开始向右数，每个数至多被访问 2 次。</text>
+  <g data-hotspot="h-skip-4" tabindex="0" role="button">
+    <rect x="40" y="112" width="140" height="40" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" opacity="0.55"/>
+    <text x="55" y="138" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">4</text>
+    <text x="195" y="138" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)">4-1=3 在集合 → ✗ 跳过</text>
+  </g>
+  <g data-hotspot="h-start-200" tabindex="0" role="button">
+    <rect x="40" y="158" width="140" height="40" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="55" y="184" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">200</text>
+    <text x="195" y="184" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)">200-1=199 不在集合 → ✓ 起点</text>
+  </g>
+  <g data-hotspot="h-start-1" tabindex="0" role="button">
+    <rect x="40" y="204" width="140" height="40" rx="6" fill="var(--algo-active-bg)" stroke="var(--algo-active-border)"/>
+    <text x="55" y="230" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">1</text>
+    <text x="195" y="230" font-family="var(--font-mono)" font-size="13" fill="var(--text-primary)">1-1=0 不在集合 → ✓ 起点</text>
+  </g>
+  <g data-hotspot="h-skip-3" tabindex="0" role="button">
+    <rect x="40" y="250" width="140" height="40" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" opacity="0.55"/>
+    <text x="55" y="276" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">3</text>
+    <text x="195" y="276" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)">3-1=2 在集合 → ✗ 跳过</text>
+  </g>
+  <g data-hotspot="h-skip-2" tabindex="0" role="button">
+    <rect x="40" y="296" width="140" height="40" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" opacity="0.55"/>
+    <text x="55" y="322" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">2</text>
+    <text x="195" y="322" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)">2-1=1 在集合 → ✗ 跳过</text>
+  </g>
+  <g data-hotspot="h-extend" tabindex="0" role="button">
+    <rect x="410" y="212" width="170" height="32" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+    <text x="495" y="232" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-primary)">向右扩张：2, 3, 4 均存在</text>
+  </g>
+  <text x="40" y="352" font-family="var(--font-mono)" font-size="14" fill="var(--text-secondary)">每个序列只从最小的起点开始向右数，每个数至多被访问 2 次。</text>
 </svg>
 `;
 
@@ -538,17 +532,17 @@ const SVG_BEFORE_BRUTE = `
 <svg viewBox="0 0 760 360" role="img" aria-label="暴力做法：从每个数向左右两边扩张，重复扫描" xmlns="http://www.w3.org/2000/svg">
   <rect x="20" y="20" width="720" height="320" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)"/>
   <text x="40" y="52" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">暴力：从每个数字分别向左右扩张</text>
-  <g transform="translate(180, 130)">
-    <rect x="0" y="0" width="56" height="56" rx="6" fill="var(--state-error)" stroke="var(--border-color)"/>
-    <text x="28" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">4</text>
+  <g>
+    <rect x="180" y="130" width="56" height="56" rx="6" fill="var(--state-error)" stroke="var(--border-color)"/>
+    <text x="208" y="164" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">4</text>
   </g>
   <line x1="236" y1="158" x2="290" y2="158" stroke="var(--state-error)" stroke-width="2" marker-end="url(#arr1)"/>
   <line x1="236" y1="158" x2="290" y2="212" stroke="var(--state-error)" stroke-width="2" marker-end="url(#arr2)"/>
-  <text x="300" y="162" font-family="var(--font-mono)" font-size="13" fill="var(--text-error)">→ 检查 3、5</text>
+  <text x="300" y="162" font-family="var(--font-mono)" font-size="13" fill="var(--text-error)">→ 3、5</text>
   <text x="300" y="216" font-family="var(--font-mono)" font-size="13" fill="var(--text-error)">→ 检查 3、5</text>
-  <g transform="translate(330, 130)">
-    <rect x="0" y="0" width="56" height="56" rx="6" fill="var(--state-error)" stroke="var(--border-color)"/>
-    <text x="28" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">3</text>
+  <g>
+    <rect x="330" y="130" width="56" height="56" rx="6" fill="var(--state-error)" stroke="var(--border-color)"/>
+    <text x="358" y="164" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">3</text>
   </g>
   <line x1="386" y1="158" x2="440" y2="158" stroke="var(--state-error)" stroke-width="2" marker-end="url(#arr3)"/>
   <text x="450" y="162" font-family="var(--font-mono)" font-size="13" fill="var(--text-error)">→ 再次检查 4</text>
@@ -561,29 +555,29 @@ const SVG_AFTER_OPT = `
 <svg viewBox="0 0 760 360" role="img" aria-label="优化做法：只从起点向右扩张" xmlns="http://www.w3.org/2000/svg">
   <rect x="20" y="20" width="720" height="320" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)"/>
   <text x="40" y="52" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">优化：只从 num-1 不存在的起点向右扩张</text>
-  <g transform="translate(180, 130)">
-    <rect x="0" y="0" width="56" height="56" rx="6" fill="var(--state-active)" stroke="var(--border-color)"/>
-    <text x="28" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">1</text>
+  <g>
+    <rect x="180" y="130" width="56" height="56" rx="6" fill="var(--state-active)" stroke="var(--border-color)"/>
+    <text x="208" y="164" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">1</text>
   </g>
   <line x1="236" y1="158" x2="290" y2="158" stroke="var(--algo-arrow)" stroke-width="2" marker-end="url(#oa1)"/>
-  <g transform="translate(290, 130)">
-    <rect x="0" y="0" width="56" height="56" rx="6" fill="var(--state-done)" stroke="var(--border-color)"/>
-    <text x="28" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">2</text>
+  <g>
+    <rect x="290" y="130" width="56" height="56" rx="6" fill="var(--state-done)" stroke="var(--border-color)"/>
+    <text x="318" y="164" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">2</text>
   </g>
   <line x1="346" y1="158" x2="400" y2="158" stroke="var(--algo-arrow)" stroke-width="2" marker-end="url(#oa2)"/>
-  <g transform="translate(400, 130)">
-    <rect x="0" y="0" width="56" height="56" rx="6" fill="var(--state-done)" stroke="var(--border-color)"/>
-    <text x="28" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">3</text>
+  <g>
+    <rect x="400" y="130" width="56" height="56" rx="6" fill="var(--state-done)" stroke="var(--border-color)"/>
+    <text x="428" y="164" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">3</text>
   </g>
   <line x1="456" y1="158" x2="510" y2="158" stroke="var(--algo-arrow)" stroke-width="2" marker-end="url(#oa3)"/>
-  <g transform="translate(510, 130)">
-    <rect x="0" y="0" width="56" height="56" rx="6" fill="var(--state-done)" stroke="var(--border-color)"/>
-    <text x="28" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">4</text>
+  <g>
+    <rect x="510" y="130" width="56" height="56" rx="6" fill="var(--state-done)" stroke="var(--border-color)"/>
+    <text x="538" y="164" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">4</text>
   </g>
-  <text x="570" y="162" font-family="var(--font-mono)" font-size="13" fill="var(--text-success)">5 不存在，停止；片段 [1,4] 长度 4</text>
-  <g transform="translate(180, 240)">
-    <rect x="0" y="0" width="56" height="56" rx="6" fill="var(--state-active)" stroke="var(--border-color)"/>
-    <text x="28" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">100</text>
+  <text x="570" y="162" font-family="var(--font-mono)" font-size="13" fill="var(--text-success)">5 不存在：[1,4] 长度 4</text>
+  <g>
+    <rect x="180" y="240" width="56" height="56" rx="6" fill="var(--state-active)" stroke="var(--border-color)"/>
+    <text x="208" y="274" text-anchor="middle" font-family="var(--font-mono)" font-size="18" fill="var(--text-primary)">100</text>
   </g>
   <text x="250" y="260" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)">99 不存在，100 也是起点，片段 [100] 长度 1</text>
   <text x="40" y="330" font-family="var(--font-mono)" font-size="14" fill="var(--text-secondary)">每个数至多访问 2 次，总共 O(n)。</text>
@@ -598,7 +592,7 @@ const SVG_SEGMENTS = `
   <!-- 数轴 -->
   <line x1="80" y1="200" x2="700" y2="200" stroke="var(--border-color)" stroke-width="2"/>
   <g transform="translate(80, 200)">
-    <text x="0" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-secondary)">0</text>
+    <text x="4" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-secondary)">0</text>
     <text x="310" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-secondary)">100</text>
     <text x="620" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-secondary)">200</text>
   </g>
@@ -630,29 +624,29 @@ const SVG_COMPARE = `
   <text x="40" y="52" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">对比：暴力重复扫描 vs 哈希只扫一次</text>
   <text x="40" y="96" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)">暴力做法（红）：从 2、3、4 各自重新扫描 [1,4]</text>
   <text x="40" y="182" font-family="var(--font-mono)" font-size="13" fill="var(--text-secondary)">哈希做法（绿）：只从起点 1 扫一次，2、3、4 直接跳过</text>
-  <g data-hotspot="h-brute-2" tabindex="0" role="button" transform="translate(120, 110)">
-    <rect x="0" y="0" width="44" height="44" rx="5" fill="var(--state-error)" stroke="var(--border-color)"/>
-    <text x="22" y="28" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">2</text>
+  <g data-hotspot="h-brute-2" tabindex="0" role="button">
+    <rect x="120" y="110" width="44" height="44" rx="5" fill="var(--state-error)" stroke="var(--border-color)"/>
+    <text x="142" y="138" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">2</text>
   </g>
   <text x="174" y="138" font-family="var(--font-mono)" font-size="12" fill="var(--text-error)">再扫 3、4</text>
-  <g data-hotspot="h-brute-3" tabindex="0" role="button" transform="translate(240, 110)">
-    <rect x="0" y="0" width="44" height="44" rx="5" fill="var(--state-error)" stroke="var(--border-color)"/>
-    <text x="22" y="28" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">3</text>
+  <g data-hotspot="h-brute-3" tabindex="0" role="button">
+    <rect x="240" y="110" width="44" height="44" rx="5" fill="var(--state-error)" stroke="var(--border-color)"/>
+    <text x="262" y="138" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">3</text>
   </g>
   <text x="294" y="138" font-family="var(--font-mono)" font-size="12" fill="var(--text-error)">再扫 4</text>
-  <g data-hotspot="h-saved" tabindex="0" role="button" transform="translate(360, 110)">
-    <rect x="0" y="0" width="44" height="44" rx="5" fill="var(--state-error)" stroke="var(--border-color)"/>
-    <text x="22" y="28" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">4</text>
+  <g data-hotspot="h-saved" tabindex="0" role="button">
+    <rect x="360" y="110" width="44" height="44" rx="5" fill="var(--state-error)" stroke="var(--border-color)"/>
+    <text x="382" y="138" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">4</text>
   </g>
   <text x="414" y="138" font-family="var(--font-mono)" font-size="12" fill="var(--text-error)" data-hotspot="h-brute-4" tabindex="0" role="button">空扫</text>
-  <g data-hotspot="h-hash-once" tabindex="0" role="button" transform="translate(120, 196)">
-    <rect x="0" y="0" width="44" height="44" rx="5" fill="var(--state-active)" stroke="var(--border-color)"/>
-    <text x="22" y="28" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">1</text>
+  <g data-hotspot="h-hash-once" tabindex="0" role="button">
+    <rect x="120" y="196" width="44" height="44" rx="5" fill="var(--state-active)" stroke="var(--border-color)"/>
+    <text x="142" y="224" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-primary)">1</text>
   </g>
   <line x1="164" y1="218" x2="218" y2="218" stroke="var(--algo-arrow)" stroke-width="2" marker-end="url(#ca1)"/>
-  <g data-hotspot="h-hash-skip" tabindex="0" role="button" transform="translate(230, 196)">
-    <rect x="0" y="0" width="44" height="44" rx="5" fill="var(--bg-surface)" stroke="var(--border-color)" opacity="0.6"/>
-    <text x="22" y="28" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">2</text>
+  <g data-hotspot="h-hash-skip" tabindex="0" role="button">
+    <rect x="230" y="196" width="44" height="44" rx="5" fill="var(--bg-surface)" stroke="var(--border-color)" opacity="0.6"/>
+    <text x="252" y="224" text-anchor="middle" font-family="var(--font-mono)" font-size="15" fill="var(--text-secondary)">2</text>
   </g>
   <text x="284" y="224" font-family="var(--font-mono)" font-size="12" fill="var(--text-secondary)">跳过（非起点）</text>
   <defs><marker id="ca1" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="var(--algo-arrow)"/></marker></defs>
@@ -681,7 +675,7 @@ const PRESETS = [
 const INPUT_HINT = {
   hint: "输入逗号分隔的整数，例如：100,4,200,1,3,2；空串、非法项或超长输入会给出温和错误，不会抛异常。",
   placeholder: "100,4,200,1,3,2",
-  example: "100,4,200,1,3,2 → 输出 4",
+  example: "100,4,200,1,3,2",
   limits: "1～29 个整数（受动画帧数限制），每个在 -10^9～10^9 之间；输入为空或含非法字符时给出中文提示，不抛出异常。",
 };
 
@@ -841,6 +835,36 @@ export default {
               relatedFrame: "trace-set:1",
             },
             {
+              id: "h-cell-4",
+              title: "数字 4 入集合",
+              detail: "数字 4 放入 num_set 后，检查它的前驱 4-1=3：3 已经在集合里，说明 4 不是新片段的起点，直接跳过，避免把 [1, 4] 这一段重复计算一遍。",
+              relatedFrame: "trace-set:5",
+            },
+            {
+              id: "h-cell-200",
+              title: "数字 200 入集合",
+              detail: "数字 200 放入集合后，前驱 199 和后继 201 都不存在，所以 200 是一段孤立片段 [200]，长度为 1；孤立数字同样要参与 longest 比较，不能因为片段短就忽略。",
+              relatedFrame: "trace-set:6",
+            },
+            {
+              id: "h-cell-1",
+              title: "数字 1 入集合",
+              detail: "数字 1 的前驱 0 不在集合里，因此 1 是新片段的起点；从 1 向右依次确认 2、3、4 都存在，片段 [1, 4] 长度为 4，正是本题的最终答案。",
+              relatedFrame: "trace-set:10",
+            },
+            {
+              id: "h-cell-3",
+              title: "数字 3 入集合",
+              detail: "数字 3 的前驱 2 已经在集合里，说明 3 属于以 1 开头的那段连续序列，不是起点，直接跳过；这样每个数字最多被判断一次、被延伸计数一次。",
+              relatedFrame: "trace-set:17",
+            },
+            {
+              id: "h-cell-2",
+              title: "数字 2 入集合",
+              detail: "数字 2 的前驱 1 也在集合里，同样跳过；整段 [1, 2, 3, 4] 只会由起点 1 完整数一遍，不会从 2、3、4 各自重复展开。",
+              relatedFrame: "trace-set:18",
+            },
+            {
               id: "h-cell-dup",
               title: "重复数字只存一份",
               detail: "以示例 2 的数组 [0, 3, 7, 2, 5, 8, 4, 6, 0, 1] 为例，数字 0 出现了两次，放进 Set 后只保留一份 0，所以连续片段 0,1,2,3,4,5,6,7,8 长度为 9，不会因为重复的 0 被算成 10。去重也是保证 O(n) 时间的前提。",
@@ -885,10 +909,28 @@ export default {
               relatedFrame: "trace-set:6",
             },
             {
+              id: "h-start-200",
+              title: "200 是起点",
+              detail: "检查 200-1=199：199 不在集合里，所以 200 也是起点；201 同样不存在，片段只有 [200]，长度为 1。孤立数字也要参与最长值比较，否则 longest 会漏掉这种情况。",
+              relatedFrame: "trace-set:6",
+            },
+            {
               id: "h-start-1",
               title: "1 是起点",
               detail: "检查 1-1=0：0 不在集合里，所以 1 是起点。向右依次检查 2、3、4，它们都在 num_set 里，直到 5 不存在才停止；片段 [1, 2, 3, 4] 长度为 4，更新全局最长 longest = 4。",
               relatedFrame: "trace-set:10",
+            },
+            {
+              id: "h-skip-3",
+              title: "3 跳过",
+              detail: "检查 3-1=2：2 在集合里，说明 3 不是起点，它已经在以 1 为起点的片段 [1, 4] 中被数过；直接跳过可以避免同一段连续序列被重复计算。",
+              relatedFrame: "trace-set:17",
+            },
+            {
+              id: "h-skip-2",
+              title: "2 跳过",
+              detail: "检查 2-1=1：1 在集合里，2 同样不是起点；只有最左端的 1 会发起延伸，这就是“只处理起点”能把 O(n²) 降到 O(n) 的原因。",
+              relatedFrame: "trace-set:18",
             },
             {
               id: "h-extend",
@@ -969,6 +1011,12 @@ export default {
               id: "h-hash-once",
               title: "哈希只扫一次",
               detail: "哈希解法只认定 1 是起点（0 不存在），从 1 向右把 2、3、4 各走一次，2、3、4 作为非起点直接跳过，每个数至多被访问 2 次。所以总访问次数不超过 2n，时间复杂度是稳定的 O(n)，而不是平均意义上碰巧很快。",
+              relatedFrame: "contrast-timeline:4",
+            },
+            {
+              id: "h-hash-skip",
+              title: "2 直接跳过",
+              detail: "哈希做法在数轴上扫到 2 时，发现它的前驱 1 在集合里，于是直接跳过：2 不是起点，所属片段 [1, 4] 已经由 1 完整数过。跳过非起点让每个数字只被访问常数次，总时间保持 O(n)。",
               relatedFrame: "contrast-timeline:4",
             },
             {

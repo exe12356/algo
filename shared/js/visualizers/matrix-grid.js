@@ -868,15 +868,22 @@ export function render(svgEl, payload) {
         );
       }
       if (arrow.label) {
+        // 竖直/水平箭头的中点标签会压住单元格文字：竖直箭头右移、水平箭头上移
+        const midX = (x1 + x2) / 2;
+        const midY = (y1 + y2) / 2 - 5;
+        const isVertical = Math.abs(x2 - x1) < Math.max(4, size * 0.3);
+        const isHorizontal = Math.abs(y2 - y1) < Math.max(4, size * 0.3);
+        const labelX = isVertical ? midX + size * 0.55 : midX;
+        const labelY = isHorizontal ? midY - size * 0.35 : midY;
         arrowGroup.appendChild(
           addText(
             arrowGroup,
             fitText(arrow.label, 60, 9),
-            (x1 + x2) / 2,
-            (y1 + y2) / 2 - 5,
+            labelX,
+            labelY,
             "viz-edge-label",
             {
-              "text-anchor": "middle",
+              "text-anchor": isVertical ? "start" : "middle",
               style:
                 "paint-order: stroke; stroke: var(--bg-surface); stroke-width: 3px;",
             }
@@ -1000,6 +1007,46 @@ export function render(svgEl, payload) {
   }
 
   drawPanel(svgEl, panelRows);
+
+  // 收尾避让兜底：单元格文字优先，箭头标签与旋转标签按放置顺序避让，
+  // 重叠超过 35% 的低优先级文字移除（信息在 <title> / 侧栏中保留）
+  declutterMatrixTexts(svgEl);
+}
+
+/** 渲染收尾的文本避让：单元格文字 > 箭头标签 > 旋转弧线标签 */
+function declutterMatrixTexts(svgEl) {
+  const rounds = ["text.viz-index", ".viz-edge-label", ".viz-matrix-rot-label"];
+  const placed = [];
+  for (const sel of rounds) {
+    svgEl.querySelectorAll(sel).forEach((textNode) => {
+      let bbox;
+      try {
+        bbox = textNode.getBBox();
+      } catch (e) {
+        return;
+      }
+      if (!bbox || !Number.isFinite(bbox.x) || !Number.isFinite(bbox.width)) return;
+      if (bbox.width === 0 || bbox.height === 0) return;
+      const box = { x: bbox.x, y: bbox.y, w: bbox.width, h: bbox.height };
+      let blocked = false;
+      for (const other of placed) {
+        const ix = Math.min(box.x + box.w, other.x + other.w) - Math.max(box.x, other.x);
+        const iy = Math.min(box.y + box.h, other.y + other.h) - Math.max(box.y, other.y);
+        if (ix > 0 && iy > 0) {
+          const ratio = (ix * iy) / (Math.min(box.w * box.h, other.w * other.h) || 1);
+          if (ratio > 0.35) {
+            blocked = true;
+            break;
+          }
+        }
+      }
+      if (blocked) {
+        if (textNode.parentNode) textNode.parentNode.removeChild(textNode);
+        return;
+      }
+      placed.push(box);
+    });
+  }
 }
 
 export default render;

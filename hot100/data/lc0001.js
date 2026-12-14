@@ -45,6 +45,102 @@ function parseLc0001Input(raw) {
   }
 }
 
+/* ------------------------------ 视觉载荷 ------------------------------ */
+
+function traceVisual(nums, target, seen, frame) {
+  const opts = frame || {};
+  const i = opts.i === undefined ? -1 : opts.i;
+  const x = opts.x === undefined ? null : opts.x;
+  const complement = opts.complement === undefined ? null : opts.complement;
+  const hit = opts.hit === true;
+  const stored = opts.stored === undefined ? null : opts.stored;
+  const phase = opts.phase || "check";
+  const seenKeys = Object.keys(seen);
+
+  // 数组部分：每个下标一个桶，桶头显示下标，胶囊显示 nums[i]
+  const arrayBuckets = nums.map((value, index) => {
+    let state = "idle";
+    if (phase === "end") state = "done";
+    else if (index === i) state = "active";
+    else if (i >= 0 && index < i) state = "done";
+    return {
+      key: String(index),
+      state,
+      items: [{ key: String(value), state }]
+    };
+  });
+
+  // seen 部分：键值对桶，最多保留最近的条目以适配 15 桶上限
+  const room = Math.max(1, 15 - arrayBuckets.length);
+  const seenBuckets = seenKeys.slice(-room).map((key) => {
+    const active = hit && String(key) === String(complement);
+    return {
+      key: "seen[" + key + "]",
+      state: active ? "active" : "idle",
+      items: [{ key, value: String(seen[key]), state: active ? "active" : "done" }]
+    };
+  });
+
+  let probePath;
+  if (phase === "init") {
+    probePath = [{ key: "init", label: "seen = {}", state: "idle" }];
+  } else if (phase === "end") {
+    probePath = [
+      { key: "end", label: "遍历 " + nums.length + " 个数", state: "done" },
+      { key: "seen", label: "seen " + seenKeys.length + " 项", state: "done" }
+    ];
+  } else {
+    probePath = [
+      { key: "i", label: "i=" + i, state: "active" },
+      { key: "x", label: "x=" + x, state: "active" },
+      { key: "c", label: "补数=" + complement, state: hit ? "done" : "idle" }
+    ];
+  }
+
+  const sidePanel = [
+    { label: "i", value: i >= 0 && i < nums.length ? String(i) : "–", state: "active" },
+    { label: "x = nums[i]", value: x === null ? "–" : String(x), state: x === null ? "idle" : "active" },
+    { label: "补数 " + target + "-x", value: complement === null ? "–" : String(complement), state: hit ? "done" : "idle" },
+    { label: "target", value: String(target) },
+    { label: "seen 条目", value: String(seenKeys.length) },
+    { label: "答案", value: hit ? "[" + seen[complement] + ", " + i + "]" : "未命中", state: hit ? "done" : "idle" }
+  ];
+
+  return {
+    type: "hash-map",
+    capacity: Math.max(16, nums.length + 8),
+    buckets: arrayBuckets.concat(seenBuckets),
+    probePath,
+    hotKey: phase === "check" || phase === "store" || phase === "hit" ? String(i) : null,
+    highlightEntry:
+      hit ? { key: String(complement), index: 0 } : stored === null ? null : { key: String(stored), index: 0 },
+    sidePanelTitle: "遍历状态",
+    sidePanel
+  };
+}
+
+function contrastVisual(nums, target, pair, sum, phase) {
+  const items = nums.map((value, index) => {
+    let state = "idle";
+    if (pair && (index === pair[0] || index === pair[1])) {
+      if (phase === "found" || phase === "end") state = "done";
+      else state = index === pair[0] ? "active" : "swap";
+    }
+    return { value: String(value), label: String(index), state };
+  });
+  const pointers = pair
+    ? [
+        { index: pair[0], name: "i", color: "a" },
+        { index: pair[1], name: "j", color: "b" }
+      ]
+    : [];
+  const auxRows = [
+    { title: "pair", items: pair ? ["i=" + pair[0], "j=" + pair[1]] : ["未开始"] },
+    { title: "和值", items: pair ? ["和 " + sum, "目标 " + target] : ["目标 " + target] }
+  ];
+  return { type: "array", items, pointers, auxRows };
+}
+
 function traceGenerateSteps(data) {
   const { nums, target } = data;
   const steps = [];
@@ -62,7 +158,7 @@ function traceGenerateSteps(data) {
       { name: "target", value: String(target), changed: true },
       { name: "seen", value: "{}", changed: true }
     ],
-    visual: { type: "hash-map" }
+    visual: traceVisual(nums, target, {}, { phase: "init" })
   });
 
   for (let i = 0; i < nums.length; i += 1) {
@@ -80,7 +176,7 @@ function traceGenerateSteps(data) {
         { name: "complement", value: String(complement), changed: true },
         { name: "seen", value: JSON.stringify(seen), changed: false }
       ],
-      visual: { type: "hash-map" }
+      visual: traceVisual(nums, target, seen, { i, x, complement, phase: "check" })
     };
     steps.push(checkFrame);
     if (i === 0) {
@@ -103,7 +199,7 @@ function traceGenerateSteps(data) {
           { name: "j", value: String(j), changed: true },
           { name: "答案", value: `[${j}, ${i}]`, changed: true }
         ],
-        visual: { type: "hash-map" }
+        visual: traceVisual(nums, target, seen, { i, x, complement, hit: true, phase: "hit" })
       });
       found = true;
       break;
@@ -119,7 +215,7 @@ function traceGenerateSteps(data) {
       variables: [
         { name: "seen", value: JSON.stringify(seen), changed: true }
       ],
-      visual: { type: "hash-map" }
+      visual: traceVisual(nums, target, seen, { i, x, complement, stored: x, phase: "store" })
     });
   }
 
@@ -132,7 +228,7 @@ function traceGenerateSteps(data) {
       variables: [
         { name: "seen", value: JSON.stringify(seen), changed: false }
       ],
-      visual: { type: "hash-map" }
+      visual: traceVisual(nums, target, seen, { i: nums.length, phase: "end" })
     });
   }
 
@@ -159,7 +255,7 @@ function contrastGenerateSteps(data) {
       { name: "nums", value: String(nums.length), changed: false },
       { name: "target", value: String(target), changed: true }
     ],
-    visual: { type: "array" }
+    visual: contrastVisual(nums, target, null, null, "init")
   });
 
   let found = null;
@@ -175,7 +271,7 @@ function contrastGenerateSteps(data) {
         { name: "j", value: String(p[1]), changed: true },
         { name: "sum", value: String(sum), changed: true }
       ],
-      visual: { type: "array" }
+      visual: contrastVisual(nums, target, p, sum, "check")
     };
     steps.push(frame);
     if (idx === 0) {
@@ -200,7 +296,7 @@ function contrastGenerateSteps(data) {
       variables: [
         { name: "答案", value: `[${found[0]}, ${found[1]}]`, changed: true }
       ],
-      visual: { type: "array" }
+      visual: contrastVisual(nums, target, found, nums[found[0]] + nums[found[1]], "found")
     });
   }
 
@@ -212,7 +308,13 @@ function contrastGenerateSteps(data) {
     variables: [
       { name: "pair总数", value: String(pairs.length), changed: false }
     ],
-    visual: { type: "array" }
+    visual: contrastVisual(
+      nums,
+      target,
+      found,
+      found === null ? null : nums[found[0]] + nums[found[1]],
+      "end"
+    )
   });
 
   return steps;
@@ -297,10 +399,10 @@ const PROBLEM_DATA = {
 <g class="diagram-hotspot" data-hotspot="target" tabindex="0"><rect x="60" y="18" width="640" height="40" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="42" text-anchor="middle" font-size="12" fill="var(--text-primary)">目标 target=92，两个数之和必须等于 92</text></g>
 </svg>`,
           hotspots: [
-            { id: "nums", title: "nums 数组", detail: "nums 数组有 8 个数：2, 7, 11, 15, 23, 31, 42, 50；下标 6 的值是 42，下标 7 的值是 50，target 为 92，两个数之和必须等于 target。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
-            { id: "seen", title: "seen 映射", detail: "seen 初始为空，之后每个已遍历的数 x 都会以 seen[x]=i 的格式存入哈希表，例如 seen[2]=0、seen[7]=1，后续还可以查补数 target - x。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
-            { id: "complement", title: "补数规则", detail: "target=92，当前数 x=2，补数 complement=92-2=90；补数 90 不在 seen 中，所以不能命中答案，需要继续遍历下一个下标。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
-            { id: "target", title: "目标值", detail: "target=92，要求两个不同下标处的数相加等于 92，找到即停止遍历，例如 [6, 7] 满足条件，且不再继续。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
+            { id: "nums", title: "nums 数组", detail: "nums 共 8 个数：2、7、11、15、23、31、42、50，对应下标 0 到 7，每个数都只对应一个下标。target 是 92，其中下标 6 的 42 与下标 7 的 50 相加正好等于 92，所以最终返回下标对 [6, 7]。", relatedFrame: "trace" },
+            { id: "seen", title: "seen 映射", detail: "seen 初始为空 {}；遍历时每个数依次入表：seen[2]=0、seen[7]=1、seen[11]=2、seen[15]=3、seen[23]=4、seen[31]=5、seen[42]=6。键是数值，值是下标，查补数时直接按键访问；到下标 7 查 42 时命中 seen[42]=6，返回 [6, 7]。", relatedFrame: "trace" },
+            { id: "complement", title: "补数规则", detail: "当前 x=2，补数 complement=92-2=90；90 不在 seen 中，所以这一轮不能命中，只能把 2 以 seen[2]=0 存入哈希表。接着处理下标 1 的数 7，它的补数是 85，同样要再查一次 seen。", relatedFrame: "trace" },
+            { id: "target", title: "目标值", detail: "target=92 是本题固定的目标和：任意两个不同下标的数相加必须恰好等于 92。例如 42+50=92 满足条件并返回 [6, 7]；而 2+7=9、11+15=26 都不等于 92，不能作为答案。", relatedFrame: "trace" },
           ],
           interactions: ["hotspot-click", "mode-switch", "jump-to-frame"]
         },
@@ -312,13 +414,13 @@ const PROBLEM_DATA = {
 <g class="diagram-hotspot" data-hotspot="iterate" tabindex="0"><rect x="60" y="70" width="640" height="200" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="95" text-anchor="middle" font-size="13" fill="var(--text-primary)">遍历下标 0，x=2，补数=90</text><text x="380" y="120" text-anchor="middle" font-size="11" fill="var(--text-secondary)">先查补数，再把 x 存入 seen</text></g>
 <g class="diagram-hotspot" data-hotspot="store" tabindex="0"><rect x="60" y="290" width="640" height="50" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="310" text-anchor="middle" font-size="12" fill="var(--text-primary)">存入 seen：seen[2]=0</text></g>
 <g class="diagram-hotspot" data-hotspot="found" tabindex="0"><rect x="400" y="290" width="300" height="50" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="550" y="310" text-anchor="middle" font-size="12" fill="var(--text-primary)">补数 42 已出现，返回 [6, 7]</text></g>
-<g class="diagram-hotspot" data-hotspot="target" tabindex="0"><rect x="60" y="18" width="640" height="40" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="42" text-anchor="middle" font-size="12" fill="var(--text-primary)">target=92，命中即停止</text></g>
+<g class="diagram-hotspot" data-hotspot="target-iteration" tabindex="0"><rect x="60" y="18" width="640" height="40" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="42" text-anchor="middle" font-size="12" fill="var(--text-primary)">target=92，命中即停止</text></g>
 </svg>`,
           hotspots: [
-            { id: "iterate", title: "遍历步", detail: "下标 0，x=2，补数=90，seen 中没有 90，所以不能命中，需要继续遍历下一个下标 1。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
-            { id: "store", title: "入表步", detail: "把当前数 2 和下标 0 存入 seen，seen[2]=0，seen 变为 2→0，后续可以查补数 target - x。 该热点对应当前遍历位置的关键含义与具体数值。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
-            { id: "found", title: "命中步", detail: "下标 7，x=50，补数=42 已在 seen（下标 6），返回 [6, 7]，且 50+42=92=target。 该热点对应当前遍历位置的关键含义与具体数值。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
-            { id: "target", title: "目标值", detail: "target=92，两个数之和等于 92 时立即返回下标对 [6, 7]，不再继续。 该热点对应当前遍历位置的关键含义与具体数值。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
+            { id: "iterate", title: "遍历步", detail: "遍历从下标 0 开始：x=2，补数=92-2=90；先在 seen 中查 90，没有找到，所以本轮不返回答案，接着把 x=2 存入 seen，再让下标加一，去处理下一个数 7。", relatedFrame: "trace" },
+            { id: "store", title: "入表步", detail: "把当前数 2 和下标 0 写成 seen[2]=0，哈希表从 {} 变成 {2:0}；下一个数 7 的补数是 85，查表时只会比较已有的键 2，因此不会误命中，随后 seen[7]=1 也入表。", relatedFrame: "trace" },
+            { id: "found", title: "命中步", detail: "走到下标 7 时 x=50，补数=92-50=42；seen 中已有 seen[42]=6，于是立即返回 [6, 7]。验证一下：42+50=92，而且两个下标 6 和 7 互不相同；这也说明补数先入表、当前数后查询的顺序是正确的。", relatedFrame: "trace" },
+            { id: "target-iteration", title: "目标值", detail: "target=92 决定每次查询的补数：x=2 查 90、x=7 查 85、x=11 查 81，一直到 x=50 查 42 才命中。一旦两个数之和等于 92 就停止遍历，不再检查剩余元素。", relatedFrame: "trace" },
           ],
           interactions: ["hotspot-click", "mode-switch", "jump-to-frame"]
         }
@@ -349,14 +451,14 @@ const PROBLEM_DATA = {
 <rect x="20" y="18" width="720" height="324" rx="14" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="1.5"/>
 <g class="diagram-hotspot" data-hotspot="pairs" tabindex="0"><rect x="60" y="70" width="640" height="200" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="95" text-anchor="middle" font-size="13" fill="var(--text-primary)">暴力枚举 28 个 pair（n=8）</text><text x="380" y="120" text-anchor="middle" font-size="11" fill="var(--text-secondary)">每个 pair 都计算和，然后与 target 比较</text></g>
 <g class="diagram-hotspot" data-hotspot="sum" tabindex="0"><rect x="60" y="290" width="640" height="50" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="310" text-anchor="middle" font-size="12" fill="var(--text-primary)">所有 pair 的和都不等于 target=92</text></g>
-<g class="diagram-hotspot" data-hotspot="target" tabindex="0"><rect x="60" y="18" width="640" height="40" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="42" text-anchor="middle" font-size="12" fill="var(--text-primary)">target=92，暴力会检查全部 pair</text></g>
+<g class="diagram-hotspot" data-hotspot="target-brute" tabindex="0"><rect x="60" y="18" width="640" height="40" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="42" text-anchor="middle" font-size="12" fill="var(--text-primary)">target=92，暴力会检查全部 pair</text></g>
 <g class="diagram-hotspot" data-hotspot="none" tabindex="0"><rect x="400" y="290" width="300" height="50" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="550" y="310" text-anchor="middle" font-size="12" fill="var(--text-primary)">无匹配，必须检查全部 pair</text></g>
 </svg>`,
           hotspots: [
-            { id: "pairs", title: "pair 列表", detail: "n=8 时暴力有 C(8,2)=28 个 pair，每个 pair 都计算 nums[i]+nums[j] 并与 target 比较，所以成本随 n 的平方增长。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "contrast" },
-            { id: "sum", title: "和比较", detail: "暴力对每个 pair 的和与 target=92 比较，没有匹配时继续枚举下一个 pair，直到所有 pair 检查完。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "contrast" },
-            { id: "target", title: "目标值", detail: "target=92，暴力需要找到一对数之和等于 92 的 pair 才能返回下标对，否则无解。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "contrast" },
-            { id: "none", title: "无匹配", detail: "常规输入中暴力没有提前命中，必须检查全部 pair 后才得出结论，且每个 pair 都做一次加法比较。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "contrast" },
+            { id: "pairs", title: "pair 列表", detail: "n=8 时双重循环枚举全部 i<j 的组合，共 C(8,2)=28 个 pair：i=0 时从 (0,1) 排到 (0,7)，再换 i=1 从 (1,2) 排到 (1,7)，依此类推直到最后的 (6,7)。每取一个 pair 就把两个数相加：例如 (0,1) 得 2+7=9、(0,2) 得 2+11=13、(2,3) 得 11+15=26，28 个和逐个算出、一个不漏。", relatedFrame: "contrast" },
+            { id: "sum", title: "和比较", detail: "每算出一个和就立刻与 target=92 比较：2+7=9，9≠92；2+11=13，13≠92；11+15=26，26≠92；31+42=73，73≠92。只要不相等就换下一个 pair，直到 (6,7) 算出 42+50=92 才相等并返回 [6, 7]；前面的 27 次加法都白算了，这正是暴力最浪费的地方。", relatedFrame: "contrast" },
+            { id: "target-brute", title: "目标值", detail: "在暴力枚举视角下，target=92 是每一轮比较的判定标准：算完 sum 后检查 sum===92，成立才 return [i, j]，否则继续下一对。由于 pair 按字典序排列，42+50=92 恰好落在最后一个 (6,7)，所以即使答案唯一，命中也无法让前面的 27 个 pair 提前结束。", relatedFrame: "contrast" },
+            { id: "none", title: "无匹配", detail: "最坏情况是 28 个 pair 的和全都不等于 92：双重循环一对不落地比较完仍无命中，函数返回 null（空答案）。这正对应 O(n²) 的全扫描：n=8 要算 28 次加法，n 翻倍时 pair 数约翻四倍；哈希解法只需 8 次查表就能确认无解，暴力在无匹配时最吃亏。", relatedFrame: "contrast" },
           ],
           interactions: ["hotspot-click", "mode-switch", "jump-to-frame"]
         },
@@ -368,13 +470,13 @@ const PROBLEM_DATA = {
 <g class="diagram-hotspot" data-hotspot="seen" tabindex="0"><rect x="60" y="70" width="640" height="200" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="95" text-anchor="middle" font-size="13" fill="var(--text-primary)">seen 最终包含 7 个键值对</text><text x="380" y="120" text-anchor="middle" font-size="11" fill="var(--text-secondary)">每个数最多存入一次，O(n)</text></g>
 <g class="diagram-hotspot" data-hotspot="complement" tabindex="0"><rect x="60" y="290" width="640" height="50" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="310" text-anchor="middle" font-size="12" fill="var(--text-primary)">下标 7，x=50，补数=42 已在 seen，返回 [6, 7]</text></g>
 <g class="diagram-hotspot" data-hotspot="found" tabindex="0"><rect x="400" y="290" width="300" height="50" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="550" y="310" text-anchor="middle" font-size="12" fill="var(--text-primary)">找到 pair [6, 7]，和=92</text></g>
-<g class="diagram-hotspot" data-hotspot="target" tabindex="0"><rect x="60" y="18" width="640" height="40" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="42" text-anchor="middle" font-size="12" fill="var(--text-primary)">target=92，O(n) 即在第 8 步停止</text></g>
+<g class="diagram-hotspot" data-hotspot="target-hash" tabindex="0"><rect x="60" y="18" width="640" height="40" rx="10" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)" stroke-width="1.5"/><text x="380" y="42" text-anchor="middle" font-size="12" fill="var(--text-primary)">target=92，O(n) 即在第 8 步停止</text></g>
 </svg>`,
           hotspots: [
-            { id: "seen", title: "seen 映射", detail: "seen 有 7 个键值对，每个键都是 nums 中的一个数，键到下标一一对应，且每个数只存一次。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
-            { id: "complement", title: "补数查找", detail: "当前 x=50，补数=42，seen 中已有 42，下标为 6，所以返回 [6, 7] 这个下标对。 该热点对应当前遍历位置的关键含义与具体数值。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
-            { id: "found", title: "命中", detail: "pair [6, 7] 的和为 42+50=92，等于 target，遍历可以在第 8 个检查后停止。 该热点对应当前遍历位置的关键含义与具体数值。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
-            { id: "target", title: "目标值", detail: "target=92，两个数之和等于 92 时即停止，不需要检查剩余 pair。 该热点对应当前遍历位置的关键含义与具体数值。 该热点对应当前遍历位置的关键含义与具体数值。", relatedFrame: "trace" },
+            { id: "seen", title: "seen 映射", detail: "seen 最终保存 7 个键值对：2→0、7→1、11→2、15→3、23→4、31→5、42→6；键是已经出现的数值，值是它的下标。下标 7 的 50 查补数 42 时，直接用键 42 定位到 seen[42]=6 并命中，不需要遍历整个映射。", relatedFrame: "trace" },
+            { id: "complement", title: "补数查找", detail: "当前 x=50，补数=92-50=42；seen 中已有键 42，对应下标 6，因此立即返回 [6, 7]。对比暴力枚举，哈希只用了 8 次查表和 7 次入表就结束了。", relatedFrame: "trace" },
+            { id: "found", title: "命中", detail: "命中的 pair 是 [6, 7]：42+50=92，恰好等于 target。因为 42 在下标 6 时已经存入 seen，下标 7 的 50 只需一次 O(1) 查询就能确定答案，不必回头扫描数组，也不用再比较其他组合。", relatedFrame: "trace" },
+            { id: "target-hash", title: "目标值", detail: "target=92 让哈希查找有了明确方向：每遇到一个数 x 就只查 92-x。下标 7 的 50 查 42 命中即停止，不需要像暴力那样再检查其他组合，这就是 O(n) 的来源。", relatedFrame: "trace" },
           ],
           interactions: ["hotspot-click", "mode-switch", "jump-to-frame"]
         }

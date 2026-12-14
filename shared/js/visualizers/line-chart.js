@@ -450,6 +450,74 @@ function drawLegend(svgEl, series) {
   svgEl.appendChild(group);
 }
 
+/* ------------------------------ 文本避让 ------------------------------ */
+
+const TEXT_OVERLAP_SKIP_RATIO = 0.35;
+const TEXT_OVERLAP_PRIORITY = [
+  "viz-chart-segment-label",
+  "viz-chart-area-label",
+  "viz-chart-point-label",
+  "viz-chart-annotation-text",
+];
+
+function textOverlapRatio(a, b) {
+  const ix = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const iy = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  if (ix <= 0 || iy <= 0) return 0;
+  const inter = ix * iy;
+  const areaA = a.width * a.height;
+  const areaB = b.width * b.height;
+  return inter / Math.min(areaA, areaB);
+}
+
+/**
+ * 按优先级（segment > area > 点标签 > annotation）依次检查文本包围盒，
+ * 新文本与已放置文本的重叠面积超过较小者 35% 时跳过绘制该文本
+ * （其 <title>/tooltip 信息保留，线/点/箭头等几何元素不受影响）。
+ * y/x 轴刻度标签不参与此 pass。
+ */
+function avoidOverlappingTexts(svgEl) {
+  const nodes = [];
+  svgEl.querySelectorAll(TEXT_OVERLAP_PRIORITY.map((cls) => "." + cls).join(",")).forEach((node) => {
+    nodes.push(node);
+  });
+  const priority = {};
+  TEXT_OVERLAP_PRIORITY.forEach((cls, index) => {
+    priority[cls] = index;
+  });
+  nodes.sort((a, b) => {
+    const pa = priority[a.getAttribute("class")] || 0;
+    const pb = priority[b.getAttribute("class")] || 0;
+    return pa - pb;
+  });
+  const placed = [];
+  nodes.forEach((node) => {
+    if (!node || node.nodeType !== 1) return;
+    let bbox = null;
+    try {
+      bbox = node.getBBox();
+    } catch (e) {
+      return;
+    }
+    if (
+      !bbox ||
+      !Number.isFinite(bbox.x) ||
+      !Number.isFinite(bbox.width) ||
+      !Number.isFinite(bbox.height)
+    ) {
+      return;
+    }
+    const rect = { x: bbox.x, y: bbox.y, width: bbox.width, height: bbox.height };
+    for (let i = 0; i < placed.length; i += 1) {
+      if (textOverlapRatio(rect, placed[i]) > TEXT_OVERLAP_SKIP_RATIO) {
+        if (node.parentNode) node.parentNode.removeChild(node);
+        return;
+      }
+    }
+    placed.push(rect);
+  });
+}
+
 /* ------------------------------ 对外渲染入口 ------------------------------ */
 
 /**
@@ -559,10 +627,18 @@ export function render(svgEl, payload) {
     grid.appendChild(
       el("line", { x1: PLOT_LEFT, y1: y, x2: PLOT_RIGHT, y2: y, class: "viz-grid-line" })
     );
+    const tickLabel = compactTick(tick);
     grid.appendChild(
-      addText(grid, compactTick(tick), PLOT_LEFT - 8, y + 3, "viz-axis-label", {
-        "text-anchor": "end",
-      })
+      addText(
+        grid,
+        tickLabel,
+        Math.max(PLOT_LEFT - 8, textWidth(tickLabel, 9) + 6),
+        y + 3,
+        "viz-axis-label",
+        {
+          "text-anchor": "end",
+        }
+      )
     );
   }
   const xStep = niceStep((xMax - xMin) / 6);
@@ -840,7 +916,17 @@ export function render(svgEl, payload) {
     const y = annotation.y !== null ? yScale(annotation.y) : yScale(anchor.value);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const state = STATES.indexOf(annotation.state) >= 0 ? annotation.state : "active";
-    const textX = clamp(x + 24 + annotation.index * 4, 20, VIEW_W - 90);
+    // 注释文本按实际宽度选择放置侧：右侧放不下时改为锚点左侧，保证不越出 viewBox
+    const fittedAnnotation = fitText(annotation.text, 150, 9.5);
+    const annotationTextW = textWidth(fittedAnnotation, 9.5);
+    let textX;
+    let anchorAttr = "start";
+    if (x + 24 + annotationTextW <= VIEW_W - 4) {
+      textX = clamp(x + 24 + annotation.index * 4, 20, VIEW_W - 4 - annotationTextW);
+    } else {
+      anchorAttr = "end";
+      textX = clamp(x - 24 - annotation.index * 4, 4 + annotationTextW, VIEW_W - 4);
+    }
     const textY = clamp(y - 30 - annotation.index * 4, PLOT_TOP + 8, PLOT_BOTTOM);
     const group = el("g", {
       class: `viz-chart-annotation ${stateClass(state)}`,
@@ -855,7 +941,7 @@ export function render(svgEl, payload) {
       el("line", {
         x1: x,
         y1: y - 4,
-        x2: textX - 4,
+        x2: anchorAttr === "end" ? textX + 4 : textX - 4,
         y2: textY + 3,
         class: "viz-chart-annotation-line",
       })
@@ -863,12 +949,12 @@ export function render(svgEl, payload) {
     group.appendChild(
       addText(
         group,
-        fitText(annotation.text, 150, 9.5),
+        fittedAnnotation,
         textX,
         textY,
         "viz-chart-annotation-text",
         {
-          "text-anchor": "start",
+          "text-anchor": anchorAttr,
           style: "paint-order: stroke; stroke: var(--bg-surface); stroke-width: 3px;",
         }
       )
@@ -913,6 +999,9 @@ export function render(svgEl, payload) {
       "text-anchor": "middle",
     })
   );
+
+  // 最终文本避让 pass（y/x 轴刻度标签不参与）
+  avoidOverlappingTexts(svgEl);
 }
 
 export default render;

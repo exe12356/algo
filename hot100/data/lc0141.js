@@ -534,7 +534,7 @@ const PROBLEM_DATA = {
           label: "快照：slow=2，fast=0",
           svgMarkup: `<svg viewBox="0 0 760 360" role="img" aria-label="环形链表快照">
   <rect x="20" y="18" width="720" height="324" rx="14" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="1.5"/>
-  <text x="380" y="46" text-anchor="middle" font-size="14" fill="var(--text-primary)">[3,2,0,-4]，pos=1：尾节点 -4 指回节点 2</text>
+  <text x="380" y="38" text-anchor="middle" font-size="14" fill="var(--text-primary)">[3,2,0,-4]，pos=1：尾节点 -4 指回节点 2</text>
   <g data-hotspot="hs-node0" tabindex="0"><rect x="90" y="100" width="80" height="44" rx="8" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)"/><text x="130" y="128" text-anchor="middle" font-size="16" fill="var(--text-primary)">3</text></g>
   <g data-hotspot="hs-node1" tabindex="0"><rect x="210" y="100" width="80" height="44" rx="8" fill="var(--algo-done-bg)" stroke="var(--algo-done-border)"/><text x="250" y="128" text-anchor="middle" font-size="16" fill="var(--text-primary)">2</text></g>
   <g data-hotspot="hs-node2" tabindex="0"><rect x="330" y="100" width="80" height="44" rx="8" fill="var(--algo-active-bg)" stroke="var(--algo-active-border)" stroke-width="2"/><text x="370" y="128" text-anchor="middle" font-size="16" fill="var(--text-primary)">0</text></g>

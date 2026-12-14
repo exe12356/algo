@@ -516,7 +516,7 @@ function fig1Mode1Svg() {
   <text x="240" y="70" font-size="11" fill="var(--text-muted)">列：∅ a c e</text>
   ${cells}
   <g data-hotspot="hs-equal">
-    <text x="380" y="336" text-anchor="middle" font-size="12" fill="var(--accent)">e 与 e 相等：对角 2 + 1 = 3，答案更新</text>
+    <text x="634" y="336" text-anchor="middle" font-size="12" fill="var(--accent)">e 与 e 相等：对角 2 + 1 = 3，答案更新</text>
   </g>
 </svg>`;
 }

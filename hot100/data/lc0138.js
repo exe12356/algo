@@ -688,7 +688,7 @@ const PROBLEM_DATA = {
   </g>
   <g data-hotspot="hs-arc-fwd" tabindex="0">
     <path d="M 250 120 Q 380 40 510 120" fill="none" stroke="var(--algo-ptr-b)" stroke-width="2.5"/>
-    <text x="380" y="40" text-anchor="middle" font-size="11" fill="var(--text-secondary)">向后 1→3</text>
+    <text x="380" y="72" text-anchor="middle" font-size="11" fill="var(--text-secondary)">向后 1→3</text>
   </g>
   <g data-hotspot="hs-arc-back" tabindex="0">
     <path d="M 470 150 Q 350 250 230 150" fill="none" stroke="var(--algo-ptr-c)" stroke-width="2.5" stroke-dasharray="6 4"/>

@@ -378,19 +378,112 @@ function sizeNodes(list, minGap, dy) {
       node.fontSize = fontSize;
     } else {
       // 长标签（如 Trie 单词 / "选 2"）使用圆角胶囊，避免文字溢出
-      const capW = Math.max(r, Math.min(r * 1.75, safeGap * 0.5, 38));
+      // halfW 下限服从同层间距（相邻包围盒至少留 4px），halfH 取消 10px 硬下限：
+      // 小层高时 10px 会压过层间距/同层间距，改为随 r 缩放并保底 4px
+      const capFloor = Math.max(4, Math.min(r, (safeGap - 4) / 2));
       node.shape = "rect";
-      node.halfW = capW;
-      node.halfH = Math.max(10, r * 0.82);
+      node.halfW = Math.max(capFloor, Math.min(r * 1.75, safeGap * 0.5, 38));
+      node.halfH = Math.max(4, r * 0.82);
       node.fontSize = clamp(r * 0.62, 7, 12);
     }
   }
   return r;
 }
 
+/** 两个包围盒的重叠比例（交叠面积 / 较小者面积），与体检报告口径一致 */
+function boxOverlapRatio(a, b) {
+  const ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  if (ix <= 0 || iy <= 0) return 0;
+  const minArea = Math.min(a.w * a.h, b.w * b.h) || 1;
+  return (ix * iy) / minArea;
+}
+
+/** 候选包围盒与已放置列表重叠是否超过 35%（超过则视为压叠） */
+function isBoxBlocked(box, placed) {
+  if (!placed) return false;
+  for (const other of placed) {
+    if (boxOverlapRatio(box, other) > 0.35) return true;
+  }
+  return false;
+}
+
+/**
+ * 同层最小间距校正（布局后处理）：
+ * 按 depth 分组、从左到右扫描，若相邻两节点包围盒（halfW + halfW + 4px）重叠，
+ * 把后者及其右侧同层节点整体右推；右侧越界时从右往左压缩同层间隙把越界量分摊回左侧，
+ * 最后统一 clamp，任何情况下不把节点推出 area 边界。
+ * 需在整棵树 place 完成且 sizeNodes 给出 halfW 初值后调用一次，
+ * 其后绘制的 edges / 节点 / 标签都会自然跟随新坐标。
+ */
+function correctSameDepthGaps(list, area) {
+  const GAP = 4; // 同层相邻节点包围盒之间的最小间隙
+  const byDepth = new Map();
+  for (const node of list) {
+    if (!byDepth.has(node.depth)) byDepth.set(node.depth, []);
+    byDepth.get(node.depth).push(node);
+  }
+
+  for (const group of byDepth.values()) {
+    if (group.length < 2) continue;
+    group.sort((a, b) => a.x - b.x);
+
+    // 先收回 area 内，保证推挤基准不越界
+    for (const node of group) {
+      node.x = clamp(node.x, area.left + node.halfW, area.right - node.halfW);
+    }
+
+    // 从左到右推挤：相邻包围盒重叠则把后者及其右侧同层节点整体右推
+    for (let i = 1; i < group.length; i += 1) {
+      const prev = group[i - 1];
+      const cur = group[i];
+      const need = prev.x + prev.halfW + cur.halfW + GAP;
+      if (cur.x < need) {
+        const delta = need - cur.x;
+        for (let j = i; j < group.length; j += 1) group[j].x += delta;
+      }
+    }
+
+    // 右侧越界：把越界量分摊回左侧 —— 从右往左逐个压缩同层间隙吸收越界量，
+    // 再以最左节点为基准按压缩后的间隙重建坐标（左侧节点不动、间距均匀收缩）
+    const last = group[group.length - 1];
+    let excess = last.x + last.halfW - area.right;
+    if (excess > 0) {
+      const gaps = [];
+      for (let i = 1; i < group.length; i += 1) {
+        gaps.push(group[i].x - group[i].halfW - (group[i - 1].x + group[i - 1].halfW));
+      }
+      for (let i = gaps.length - 1; i >= 0 && excess > 0; i -= 1) {
+        const reduce = Math.min(Math.max(0, gaps[i]), excess);
+        gaps[i] -= reduce;
+        excess -= reduce;
+      }
+      if (excess > 0) {
+        // 间隙压到 0 仍放不下（节点总宽超过可用宽度）：按槽位均分，
+        // 允许残留重叠，但均匀铺开、绝不堆叠、绝不越出 area
+        const slot = (area.right - area.left) / group.length;
+        group.forEach((node, i) => {
+          node.x = area.left + slot * (i + 0.5);
+        });
+      } else {
+        let pos = group[0].x - group[0].halfW; // 从最左节点的左缘起算，首节点保持不动
+        for (let i = 0; i < group.length; i += 1) {
+          group[i].x = pos + group[i].halfW;
+          pos = group[i].x + group[i].halfW + (i < gaps.length ? gaps[i] : 0);
+        }
+      }
+    }
+
+    // 兜底 clamp：任何情况下不把节点推出 area
+    for (const node of group) {
+      node.x = clamp(node.x, area.left + node.halfW, area.right - node.halfW);
+    }
+  }
+}
+
 /* ---------- 绘制 ---------- */
 
-function drawEdge(svgEl, parent, child, radiusHint) {
+function drawEdge(svgEl, parent, child, radiusHint, placed) {
   const dx = child.x - parent.x;
   const dy = child.y - parent.y;
   const length = Math.hypot(dx, dy);
@@ -407,7 +500,7 @@ function drawEdge(svgEl, parent, child, radiusHint) {
   const x2 = child.x - ux * endTrim;
   const y2 = child.y - uy * endTrim;
 
-  append(
+  const line = append(
     svgEl,
     createSvgNode("line", {
       x1,
@@ -426,22 +519,39 @@ function drawEdge(svgEl, parent, child, radiusHint) {
   const nx = -uy * -sideSign;
   const ny = ux * -sideSign;
   const offset = Math.max(7, Math.min(12, radiusHint * 0.7));
-  const lx = clamp(x1 + (x2 - x1) * 0.55 + nx * offset, 12, 748);
-  const ly = clamp(y1 + (y2 - y1) * 0.55 + ny * offset, 12, 348);
   const fontSize = clamp(radiusHint * 0.62, 8, 11);
+  const text = fitText(child.edgeLabel, 64, fontSize);
+  const labelW = textWidth(text, fontSize);
+  const labelH = fontSize * 1.2; // 含上下伸部的实测余量，略高于 fontSize 以保守避让
 
-  addText(svgEl, fitText(child.edgeLabel, 64, fontSize), {
-    x: lx,
-    y: ly,
-    "text-anchor": "middle",
-    "dominant-baseline": "central",
-    "font-size": fontSize,
-    class: "viz-edge-label",
-    style: HALO_STYLE,
-  });
+  // 与已放置标签/节点包围盒重叠超过 35% 时，沿法线方向加倍偏移重试 1-2 次；
+  // 仍重叠则跳过该边标签（信息保留在 <title>）
+  let tryOffset = offset;
+  let drawn = false;
+  for (let attempt = 0; attempt < 3 && !drawn; attempt += 1) {
+    const lx = clamp(x1 + (x2 - x1) * 0.55 + nx * tryOffset, 12, 748);
+    const ly = clamp(y1 + (y2 - y1) * 0.55 + ny * tryOffset, 12, 348);
+    const box = { x: lx - labelW / 2, y: ly - labelH / 2, w: labelW, h: labelH };
+    if (!isBoxBlocked(box, placed)) {
+      addText(svgEl, text, {
+        x: lx,
+        y: ly,
+        "text-anchor": "middle",
+        "dominant-baseline": "central",
+        "font-size": fontSize,
+        class: "viz-edge-label",
+        style: HALO_STYLE,
+      });
+      if (placed) placed.push(box);
+      drawn = true;
+      break;
+    }
+    tryOffset *= 2;
+  }
+  if (!drawn) append(line, createSvgNode("title", { text: child.edgeLabel }));
 }
 
-function drawNode(svgEl, node, area) {
+function drawNode(svgEl, node, area, placed) {
   const group = createSvgNode("g", {
     class: "viz-node " + stateClass(node.state),
     "data-id": node.id,
@@ -487,23 +597,42 @@ function drawNode(svgEl, node, area) {
   if (node.badge) {
     const bw = Math.min(textWidth(node.badge, 10) + 12, 130);
     const bh = 15;
-    let bx = node.x + Math.max(node.halfW * 0.55, 6);
-    let by = node.y - node.halfH - bh - 1;
-    if (bx + bw > area.right) bx = node.x - Math.max(node.halfW * 0.55, 6) - bw;
-    bx = clamp(bx, Math.max(2, area.left - 10), Math.max(2, area.right - bw));
-    if (by < 2) by = node.y + node.halfH + 2;
-    by = clamp(by, 2, 342);
+    const d = Math.max(node.halfW * 0.55, 6);
+    const bxMin = Math.max(2, area.left - 10);
+    const bxMax = Math.max(2, area.right - bw);
+    // 徽标依次尝试右上/左上/右下/左下，避开已放置的节点与标签包围盒
+    const candidates = [
+      [node.x + d, node.y - node.halfH - bh - 1],
+      [node.x - d - bw, node.y - node.halfH - bh - 1],
+      [node.x + d, node.y + node.halfH + 2],
+      [node.x - d - bw, node.y + node.halfH + 2],
+    ];
+    let bx = null;
+    let by = null;
+    for (const candidate of candidates) {
+      const tx = clamp(candidate[0], bxMin, bxMax);
+      const ty = clamp(candidate[1], 2, 342);
+      const box = { x: tx, y: ty, w: bw, h: bh };
+      if (!isBoxBlocked(box, placed)) {
+        bx = tx;
+        by = ty;
+        if (placed) placed.push(box);
+        break;
+      }
+    }
 
-    const badge = createSvgNode("g", { class: "viz-badge" });
-    append(badge, createSvgNode("rect", { x: bx, y: by, width: bw, height: bh, rx: 7 }));
-    addText(badge, fitText(node.badge, bw - 8, 10), {
-      x: bx + bw / 2,
-      y: by + bh / 2 + 0.5,
-      "text-anchor": "middle",
-      "dominant-baseline": "central",
-      "font-size": 10,
-    });
-    append(group, badge);
+    if (bx !== null) {
+      const badge = createSvgNode("g", { class: "viz-badge" });
+      append(badge, createSvgNode("rect", { x: bx, y: by, width: bw, height: bh, rx: 7 }));
+      addText(badge, fitText(node.badge, bw - 8, 10), {
+        x: bx + bw / 2,
+        y: by + bh / 2 + 0.5,
+        "text-anchor": "middle",
+        "dominant-baseline": "central",
+        "font-size": 10,
+      });
+      append(group, badge);
+    }
   }
 
   append(svgEl, group);
@@ -617,6 +746,21 @@ export function render(svgEl, payload) {
   const minGap = measureMinGap(list);
   const radius = sizeNodes(list, minGap, layout.dy);
 
+  // 同层最小间距校正（后处理）：sizeNodes 已给出 halfW 初值，用初值参与推挤；
+  // 校正完成后坐标即为最终坐标，其后绘制的边/节点/标签自然跟随
+  correctSameDepthGaps(list, area);
+
+  // 全局已放置包围盒：先登记节点盒，随后边标签与徽标依次避让
+  const placed = [];
+  for (const node of list) {
+    placed.push({
+      x: node.x - node.halfW,
+      y: node.y - node.halfH,
+      w: node.halfW * 2,
+      h: node.halfH * 2,
+    });
+  }
+
   // 画布无障碍标题
   append(
     svgEl,
@@ -647,18 +791,59 @@ export function render(svgEl, payload) {
   // 1) 边
   for (const node of list) {
     for (const child of node.children) {
-      drawEdge(svgEl, node, child, radius);
+      drawEdge(svgEl, node, child, radius, placed);
     }
   }
 
   // 2) 节点
   for (const node of list) {
-    drawNode(svgEl, node, area);
+    drawNode(svgEl, node, area, placed);
   }
 
   // 3) 侧栏（调用栈 / BFS 队列 / 底层数组 / 当前路径）
   if (hasPanel) {
     drawSidePanel(svgEl, sections, 545, 26, 200, 304);
+  }
+
+  // 4) 收尾避让兜底：估算包围盒与真实渲染存在偏差（CSS 字号、描边等），
+  //    用真实 getBBox 再做一次文本级 declutter，杜绝残余叠字
+  declutterTreeTexts(svgEl);
+}
+
+/**
+ * 渲染收尾的文本避让：优先级 节点标签 > 边标签 > 徽标文字。
+ * 低优先级文本与已放置文本重叠超过 35% 时移除（节点信息仍在 <title> 与徽标/边框上）。
+ */
+function declutterTreeTexts(svgEl) {
+  const rounds = [
+    { sel: "g.viz-node > text", isBadge: false },
+    { sel: ".viz-edge-label", isBadge: false },
+    { sel: "g.viz-badge > text", isBadge: true },
+  ];
+  const placed = [];
+  for (const round of rounds) {
+    svgEl.querySelectorAll(round.sel).forEach((textNode) => {
+      let bbox;
+      try {
+        bbox = textNode.getBBox();
+      } catch (e) {
+        return;
+      }
+      if (!bbox || !Number.isFinite(bbox.x) || !Number.isFinite(bbox.width)) return;
+      if (bbox.width === 0 || bbox.height === 0) return;
+      const box = { x: bbox.x, y: bbox.y, w: bbox.width, h: bbox.height };
+      if (isBoxBlocked(box, placed)) {
+        // 徽标整组移除避免留下空胶囊；边标签/节点标签只移除文字
+        const parent = textNode.parentNode;
+        if (round.isBadge && parent && parent.getAttribute("class") === "viz-badge") {
+          parent.parentNode && parent.parentNode.removeChild(parent);
+        } else if (parent) {
+          parent.removeChild(textNode);
+        }
+        return;
+      }
+      placed.push(box);
+    });
   }
 }
 

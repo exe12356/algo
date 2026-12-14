@@ -449,10 +449,11 @@ function drawSweep(svgEl, value, xScale) {
       class: "viz-interval-sweep-head",
     })
   );
+  // 标签整体下移到底部独立带（y=340~357），不再和指针标签的 316/330/344 三行抢位置
   group.appendChild(
     el("rect", {
       x: clamp(x - 38, 4, VIEW_W - 80),
-      y: LANES_BOTTOM + 4,
+      y: 340,
       width: 76,
       height: 17,
       rx: 8,
@@ -464,7 +465,7 @@ function drawSweep(svgEl, value, xScale) {
       group,
       fitText("t = " + compactTick(value), 66, 9.5),
       clamp(x, 42, VIEW_W - 42),
-      LANES_BOTTOM + 16,
+      352,
       "viz-interval-sweep-label",
       { "text-anchor": "middle" }
     )
@@ -474,38 +475,79 @@ function drawSweep(svgEl, value, xScale) {
 
 function drawPointers(svgEl, pointers, xScale) {
   if (pointers.length === 0) return;
-  const groups = new Map();
+  // 指针标签三行避让带：行高 14，均位于 lanes 下方、sweep 标签带（340）上方
+  const rows = [316, 330, 344];
+  const rowBoxes = rows.map(() => []);
+  const entries = [];
   pointers.forEach((pointer) => {
     const x = xScale(pointer.pos);
     if (!Number.isFinite(x)) return;
-    const key = Math.round(x / 42);
-    const slot = groups.get(key) || 0;
-    groups.set(key, slot + 1);
-    const y = 322 + (slot % 2) * 13;
-    const anchorX = clamp(x, 32, VIEW_W - 32);
+    const text = fitText(pointer.label, 64, 10);
+    // .viz-ptr-label 的实际字号是 11px，按实际渲染宽度估算半宽
+    const half = Math.max(4, textWidth(text, 11) / 2);
+    entries.push({
+      pointer,
+      text,
+      half,
+      // 箭头仍贴住指针的真实位置（做安全内缩），文字中心单独按半宽限制在 viewBox 内
+      x: clamp(x, 32, VIEW_W - 32),
+      labelX: clamp(x, half + 4, VIEW_W - half - 4),
+      rowY: null,
+    });
+  });
+
+  // 按 x 贪心逐行放置：每行第一个与已放置标签水平间距足够（≥ 两半宽之和）的位置落笔
+  entries.sort((a, b) => a.labelX - b.labelX || a.pointer.index - b.pointer.index);
+  entries.forEach((entry) => {
+    for (let row = 0; row < rows.length; row += 1) {
+      const boxes = rowBoxes[row];
+      const conflict = boxes.some(
+        (box) => Math.abs(entry.labelX - box.center) < entry.half + box.half
+      );
+      if (conflict) continue;
+      boxes.push({ center: entry.labelX, half: entry.half });
+      entry.rowY = rows[row];
+      break;
+    }
+  });
+
+  // 先画线与箭头，再统一画标签，避免连线压在已经落笔的文字上
+  entries.forEach((entry) => {
+    const { pointer } = entry;
+    // 三行都放不下时，线/箭头仍落在第一行高度，只省略文字
+    const y = entry.rowY === null ? rows[0] : entry.rowY;
     svgEl.appendChild(
       el("line", {
-        x1: anchorX,
+        x1: entry.x,
         y1: y - 12,
-        x2: anchorX,
+        x2: entry.x,
         y2: LANES_BOTTOM + 2,
         class: `viz-ptr viz-ptr-${pointer.color}`,
         style: "opacity: 0.75;",
       })
     );
-    svgEl.appendChild(
-      el("polygon", {
-        points: `${anchorX - 3.5},${LANES_BOTTOM + 2} ${anchorX + 3.5},${LANES_BOTTOM + 2} ${anchorX},${LANES_BOTTOM - 4}`,
-        class: `viz-ptr-arrow-${pointer.color}`,
-      })
-    );
+    const arrow = el("polygon", {
+      points: `${entry.x - 3.5},${LANES_BOTTOM + 2} ${entry.x + 3.5},${LANES_BOTTOM + 2} ${entry.x},${LANES_BOTTOM - 4}`,
+      class: `viz-ptr-arrow-${pointer.color}`,
+    });
+    svgEl.appendChild(arrow);
+    if (entry.rowY === null) {
+      // 没有文字时把信息挂到箭头的 tooltip 上，避免信息丢失
+      arrow.appendChild(
+        el("title", { text: `${pointer.label} @ ${compactTick(pointer.pos)}` })
+      );
+    }
+  });
+
+  entries.forEach((entry) => {
+    if (entry.rowY === null) return;
     svgEl.appendChild(
       addText(
         svgEl,
-        fitText(pointer.label, 64, 10),
-        anchorX,
-        y,
-        `viz-ptr-label viz-ptr-${pointer.color}`,
+        entry.text,
+        entry.labelX,
+        entry.rowY,
+        `viz-ptr-label viz-ptr-${entry.pointer.color}`,
         { "text-anchor": "middle" }
       )
     );
@@ -527,6 +569,8 @@ function drawLanes(svgEl, lanes, xScale, maxCount) {
     const laneY = startY + laneIndex * (laneH + laneGap);
     const barH = Math.max(14, Math.min(24, laneH - 16));
     const centerY = laneY + laneH / 2;
+    // 同一 lane 内已绘制条形标签的包围盒，完全/部分重叠时只保留先画的那个
+    const placedLabels = [];
 
     const laneGroup = el("g", {
       class: "viz-interval-lane",
@@ -586,11 +630,26 @@ function drawLanes(svgEl, lanes, xScale, maxCount) {
       if (width >= 22) {
         const text = fitText(label, width - 8, 9.5);
         if (text && text !== "…") {
-          group.appendChild(
-            addText(group, text, left + width / 2, centerY + 3.5, "viz-interval-bar-label", {
-              "text-anchor": "middle",
-            })
+          // 用文本实际宽度估包围盒（高约 10），同 lane 内重叠就跳过文字；rect 照画，信息在 <title>
+          const box = {
+            cx: left + width / 2,
+            cy: centerY + 3.5,
+            halfW: textWidth(text, 9.5) / 2,
+            halfH: 5,
+          };
+          const overlapped = placedLabels.some(
+            (placed) =>
+              Math.abs(placed.cx - box.cx) < placed.halfW + box.halfW &&
+              Math.abs(placed.cy - box.cy) < placed.halfH + box.halfH
           );
+          if (!overlapped) {
+            placedLabels.push(box);
+            group.appendChild(
+              addText(group, text, left + width / 2, centerY + 3.5, "viz-interval-bar-label", {
+                "text-anchor": "middle",
+              })
+            );
+          }
         }
       }
       laneGroup.appendChild(group);

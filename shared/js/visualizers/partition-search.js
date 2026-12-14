@@ -40,9 +40,9 @@ const PTR_COLORS = ["a", "b", "c"];
 const TRACK_LEFT = 68;
 const TRACK_RIGHT = 738;
 const ROW_GAP = 4;
-const ROW_H = 34;
+const ROW_H = 40;
 const LEFT_ROW_Y = 86;
-const RIGHT_ROW_Y = 184;
+const RIGHT_ROW_Y = 224;
 
 /* ------------------------------ 基础工具 ------------------------------ */
 
@@ -568,7 +568,7 @@ function drawRow(svgEl, options) {
         rowGroup,
         String(index),
         x + layout.cellW / 2,
-        rowY + ROW_H + 12,
+        rowY + ROW_H + 8,
         "viz-index",
         { "text-anchor": "middle" }
       )
@@ -645,40 +645,75 @@ function drawRow(svgEl, options) {
     rowGroup.appendChild(cutGroup);
   }
 
-  // 指针
-  pointers
+  // 指针：贪心逐行避让（按 x 排序，textWidth 实测半宽，分配到第一个不冲突的行；都冲突则省略文字，title 保留）
+  const rowPointers = pointers
     .filter((pointer) => pointer.seq === seqName)
-    .forEach((pointer, pointerIndex) => {
+    .map((pointer, pointerIndex) => {
       const index = pointer.isCut ? clamp(pointer.pos, 0, count) : clamp(pointer.pos, 0, Math.max(0, count - 1));
       const x = pointer.isCut ? cutX(layout, index) : cellCenter(layout, index);
-      const slot = pointerIndex % 2;
-      const labelY = rowY - 20 - slot * 12;
-      rowGroup.appendChild(
-        el("line", {
-          x1: x,
-          y1: labelY + 4,
-          x2: x,
-          y2: rowY - 4,
-          class: `viz-ptr viz-ptr-${pointer.color}`,
-        })
-      );
-      rowGroup.appendChild(
-        el("polygon", {
-          points: `${x - 3.5},${rowY - 4} ${x + 3.5},${rowY - 4} ${x},${rowY + 2}`,
-          class: `viz-ptr-arrow-${pointer.color}`,
-        })
-      );
+      return { pointer, index, x, order: pointerIndex };
+    })
+    .sort((a, b) => a.x - b.x || a.order - b.order);
+  const placedPtrLabels = [];
+  rowPointers.forEach((entry) => {
+    const name = fitText(entry.pointer.name, 56, 10);
+    const halfW = textWidth(name, 10) / 2;
+    let labelY = null;
+    let labelTop = null;
+    let labelBottom = null;
+    for (let k = 0; k < 5; k += 1) {
+      const candidateY = rowY - 20 - k * 12;
+      if (candidateY < 20) break;
+      const top = candidateY - 9;
+      const bottom = candidateY + 3;
+      let conflict = false;
+      placedPtrLabels.forEach((placed) => {
+        if (
+          entry.x + halfW > placed.x - placed.halfW &&
+          entry.x - halfW < placed.x + placed.halfW &&
+          top < placed.bottom &&
+          bottom > placed.top
+        ) {
+          conflict = true;
+        }
+      });
+      if (!conflict) {
+        labelY = candidateY;
+        labelTop = top;
+        labelBottom = bottom;
+        break;
+      }
+    }
+    const lineY = labelY === null ? rowY - 20 : labelY;
+    rowGroup.appendChild(
+      el("line", {
+        x1: entry.x,
+        y1: lineY + 4,
+        x2: entry.x,
+        y2: rowY - 4,
+        class: `viz-ptr viz-ptr-${entry.pointer.color}`,
+      })
+    );
+    rowGroup.appendChild(
+      el("polygon", {
+        points: `${entry.x - 3.5},${rowY - 4} ${entry.x + 3.5},${rowY - 4} ${entry.x},${rowY + 2}`,
+        class: `viz-ptr-arrow-${entry.pointer.color}`,
+      })
+    );
+    if (labelY !== null) {
       rowGroup.appendChild(
         addText(
           rowGroup,
-          fitText(pointer.name, 56, 10),
-          clamp(x, 28, VIEW_W - 28),
+          name,
+          clamp(entry.x, 28, VIEW_W - 28),
           labelY,
-          `viz-ptr-label viz-ptr-${pointer.color}`,
+          `viz-ptr-label viz-ptr-${entry.pointer.color}`,
           { "text-anchor": "middle" }
         )
       );
-    });
+      placedPtrLabels.push({ x: entry.x, halfW, top: labelTop, bottom: labelBottom });
+    }
+  });
 
   // 左半区 max / 右半区 min
   const leftValues = [];
@@ -829,7 +864,7 @@ export function render(svgEl, payload) {
   formulaGroup.appendChild(
     el("rect", {
       x: 24,
-      y: 280,
+      y: 292,
       width: 712,
       height: 58,
       rx: 9,
@@ -839,7 +874,7 @@ export function render(svgEl, payload) {
   formulaGroup.appendChild(
     el("rect", {
       x: 24,
-      y: 280,
+      y: 292,
       width: 4,
       height: 58,
       rx: 2,

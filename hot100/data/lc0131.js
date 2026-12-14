@@ -677,7 +677,6 @@ const PROBLEM_DATA = {
 </g>
 <g class="diagram-hotspot" data-hotspot="inner" tabindex="0" role="button">
 <rect x="262" y="158" width="52" height="40" rx="6" fill="var(--algo-swap-bg)" stroke="var(--algo-swap-border)" stroke-width="2"/>
-<text x="288" y="183" text-anchor="middle" font-size="12" fill="var(--text-primary)">T</text>
 </g>
 </svg>`,
           hotspots: [

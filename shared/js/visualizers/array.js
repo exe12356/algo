@@ -275,7 +275,8 @@ function drawSidePointers(svgEl, list, layout, cellTop, cellH) {
 function drawAuxRows(svgEl, rows, top) {
   rows.forEach((row, rowIndex) => {
     const y = top + rowIndex * (AUX_ROW_H + AUX_GAP);
-    const title = truncate(row.title === undefined ? `辅助 ${rowIndex + 1}` : row.title, 12);
+    // 面板标题 11px 带字距，起点 x=20、芯片区起点 x=126，最多 8 个全角字符才不会压到首个芯片
+    const title = truncate(row.title === undefined ? `辅助 ${rowIndex + 1}` : row.title, 8);
     svgEl.appendChild(
       text(20, y + 20, title, "viz-panel-title", { "text-anchor": "start" })
     );

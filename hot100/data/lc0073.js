@@ -643,8 +643,8 @@ const PROBLEM_DATA = {
     <text x="140" y="133" text-anchor="middle" font-size="20" fill="var(--text-primary)">0</text>
   </g>
   <g data-hotspot="hs-col-marker" tabindex="0">
-    <rect x="290" y="60" width="80" height="36" rx="8" fill="var(--algo-active-bg)" stroke="var(--algo-active-border)" stroke-width="2"/>
-    <text x="330" y="84" text-anchor="middle" font-size="16" fill="var(--text-primary)">0</text>
+    <rect x="390" y="60" width="80" height="36" rx="8" fill="var(--algo-active-bg)" stroke="var(--algo-active-border)" stroke-width="2"/>
+    <text x="430" y="84" text-anchor="middle" font-size="16" fill="var(--text-primary)">0</text>
   </g>
   <g data-hotspot="hs-first-row" tabindex="0">
     <rect x="100" y="60" width="270" height="36" rx="8" fill="var(--algo-idle-bg)" stroke="var(--algo-idle-border)"/>

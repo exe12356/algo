@@ -499,7 +499,7 @@ function fig1Mode1Svg() {
   ${cells}
   <line x1="409" y1="212" x2="409" y2="224" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>
   <line x1="343" y1="251" x2="370" y2="251" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>
-  <text x="470" y="120" font-size="12" fill="var(--text-secondary)">上：3</text>
+  <text x="470" y="150" font-size="12" fill="var(--text-secondary)">上：3</text>
   <text x="150" y="258" font-size="12" fill="var(--text-secondary)">左：3</text>
   <g data-hotspot="hs-sum">
     <text x="380" y="332" text-anchor="middle" font-size="12" fill="var(--accent)">3 + 3 = 6，右下角 20 就是 4×4 的最终答案</text>

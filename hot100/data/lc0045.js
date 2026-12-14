@@ -145,13 +145,14 @@ function dpVisual(nums, dp, i, j, reach) {
     auxRows: [
       {
         title: "dp：到达终点的最少跳跃数",
-        items: dp.map((v, idx) => ({
-          value: v === Infinity ? "∞" : v,
-          state: idx === i ? "active" : idx === j ? "swap" : v !== Infinity ? "done" : "idle",
-        })),
+        items: dp.map((v) => (v === Infinity ? "∞" : v)),
       },
     ],
-    windowRange: { start: i >= 0 ? i : 0, end: Math.max(0, reach), label: `dp[${i}]=${dp[i] === Infinity ? "∞" : dp[i]}` },
+    windowRange: {
+      start: i >= 0 ? i : 0,
+      end: Math.max(0, reach),
+      label: i >= 0 ? `dp[${i}]=${dp[i] === Infinity ? "∞" : dp[i]}` : "dp 数组",
+    },
   };
 }
 
