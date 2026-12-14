@@ -1,8 +1,12 @@
 /* ==========================================================================
-   layout.js — 统一页面骨架：顶栏、左侧专题目录、面包屑、主题 / 语言切换
+   layout.js — 统一页面骨架：顶栏、左侧目录、面包屑、主题 / 语言切换
    - 所有链接必须用显式 basePath 拼接，禁止从 location.pathname 猜测路径。
    - 首页:  initPageLayout({ basePath: ".",  showSidebar: false })
    - 专题页: initPageLayout({ basePath: "..", showSidebar: true, activeTopicId })
+   - Hot 100 页在专题页参数基础上追加：
+       navItems / activeNavId / progressItems / progressReader /
+       progressLabel / hot100Href / sidebarScrollToActive
+   - 不传任何新参数时，16 专题页与首页的行为、进度口径保持原样。
    ========================================================================== */
 
 import { TOPICS_CATALOG } from "./catalog.js";
@@ -21,6 +25,9 @@ const HTML_ESCAPES = {
   '"': "&quot;",
   "'": "&#39;",
 };
+
+/* 原型污染高危键：任何来自外部的 id 都不得写入状态对象。 */
+const UNSAFE_KEYS = ["__proto__", "prototype", "constructor"];
 
 /**
  * 转义插入 HTML 的文本，避免标题 / 面包屑中的特殊字符破坏结构。
@@ -43,6 +50,15 @@ function normalizeBasePath(basePath) {
   if (typeof basePath !== "string" || !basePath.trim()) return ".";
   const trimmed = basePath.trim().replace(/\/+$/, "");
   return trimmed || ".";
+}
+
+/**
+ * 是否为可安全写入对象的键。
+ * @param {string} key
+ * @returns {boolean}
+ */
+function isSafeKey(key) {
+  return typeof key === "string" && key.length > 0 && !UNSAFE_KEYS.includes(key);
 }
 
 /** 返回主题切换按钮的内联 SVG（太阳 / 月亮）。 */
@@ -78,29 +94,246 @@ function navDotClass(status) {
   return "";
 }
 
+/* --------------------------------------------------------------------------
+   进度读取：默认仍读 getState().topics，Hot 100 通过 progressReader 注入
+   -------------------------------------------------------------------------- */
+
+/**
+ * 兼容 progressReader 的多种返回形态：
+ * - 直接返回 { [id]: { status } } 映射（默认 getState().topics）
+ * - 返回 { problems: {...} }（hot100-storage 的完整状态）
+ * - 返回数组 [{ id, status }]
+ * @param {any} progressMap
+ * @returns {any}
+ */
+function unwrapProgressMap(progressMap) {
+  if (progressMap && typeof progressMap === "object" && !Array.isArray(progressMap)) {
+    if (progressMap.problems && typeof progressMap.problems === "object") return progressMap.problems;
+    if (
+      progressMap.topics &&
+      typeof progressMap.topics === "object" &&
+      typeof progressMap.status !== "string"
+    ) {
+      return progressMap.topics;
+    }
+  }
+  return progressMap;
+}
+
+/**
+ * 从进度映射中读取某条目的状态，非法值统一回退为 not-started。
+ * @param {any} progressMap
+ * @param {string} id
+ * @returns {"not-started"|"in-progress"|"completed"}
+ */
+function statusFromProgress(progressMap, id) {
+  if (!progressMap || !id) return "not-started";
+
+  let entry = null;
+  try {
+    if (Array.isArray(progressMap)) {
+      entry = progressMap.find((item) => item && String(item.id) === String(id)) || null;
+    } else if (typeof progressMap.get === "function") {
+      entry = progressMap.get(id);
+    } else if (
+      isSafeKey(id) &&
+      Object.prototype.hasOwnProperty.call(progressMap, id)
+    ) {
+      entry = progressMap[id];
+    }
+  } catch (error) {
+    return "not-started";
+  }
+
+  if (typeof entry === "string") {
+    return STATUS_LABEL[entry] ? entry : "not-started";
+  }
+
+  const status = entry && entry.status;
+  return STATUS_LABEL[status] ? status : "not-started";
+}
+
 /**
  * 汇总整体进度。
- * @param {Object} state
+ * @param {any} progressMap
+ * @param {Array<{id: string}>} progressItems
  * @returns {{ completed: number, inProgress: number, total: number, percent: number }}
  */
-function summarizeProgress(state, topics) {
+function summarizeProgress(progressMap, progressItems) {
   let completed = 0;
   let inProgress = 0;
 
-  topics.forEach((topic) => {
-    const entry = state.topics ? state.topics[topic.id] : null;
-    const status = entry && entry.status ? entry.status : "not-started";
+  progressItems.forEach((item) => {
+    const status = statusFromProgress(progressMap, item.id);
     if (status === "completed") completed += 1;
     else if (status === "in-progress") inProgress += 1;
   });
 
-  const total = topics.length;
+  const total = progressItems.length;
   return {
     completed,
     inProgress,
     total,
     percent: total ? Math.round((completed / total) * 100) : 0,
   };
+}
+
+/* --------------------------------------------------------------------------
+   侧栏导航数据：默认由 TOPICS_CATALOG 映射，Hot 100 传入 getHot100NavItems()
+   -------------------------------------------------------------------------- */
+
+/**
+ * 默认 16 项导航（与旧版逐一对应的字段）。
+ * @returns {Array<Object>}
+ */
+function defaultNavItems() {
+  return TOPICS_CATALOG.map((topic) => ({
+    kind: "item",
+    id: topic.id,
+    href: topic.href,
+    label: topic.title,
+    index: topic.order,
+    group: "",
+  }));
+}
+
+/**
+ * 规范化外部传入的 navItems：
+ * - 字符串 / { type: "group" } / { group: "标题" } 视为分组标题
+ * - 其余对象视为链接项：{ id, label|title, href, order|index, group }
+ * href 约定与 TOPICS_CATALOG.href 相同（相对仓库根目录）；
+ * 以 http(s):、/、#、./、../ 开头的地址按原样使用。
+ * @param {any} navItems
+ * @returns {Array<Object>}
+ */
+function normalizeNavItems(navItems) {
+  if (!Array.isArray(navItems) || navItems.length === 0) return defaultNavItems();
+
+  const result = [];
+
+  navItems.forEach((raw, position) => {
+    if (typeof raw === "string") {
+      const label = raw.trim();
+      if (label) result.push({ kind: "group", label });
+      return;
+    }
+    if (!raw || typeof raw !== "object") return;
+
+    if (raw.type === "group" || raw.groupHeading === true || raw.isGroup === true) {
+      const label = raw.label || raw.title || raw.group;
+      if (label) result.push({ kind: "group", label: String(label) });
+      return;
+    }
+
+    const id = raw.id === null || raw.id === undefined ? "" : String(raw.id);
+    const href =
+      typeof raw.href === "string"
+        ? raw.href
+        : typeof raw.hrefRoot === "string"
+          ? raw.hrefRoot
+          : typeof raw.hrefHot === "string"
+            ? raw.hrefHot
+            : "";
+
+    if (!id && !href) {
+      /* 没有链接信息的条目按分组标题处理，兼容 { group: "哈希" } 写法 */
+      const label = raw.group || raw.label || raw.title;
+      if (label) result.push({ kind: "group", label: String(label) });
+      return;
+    }
+    if (id && !isSafeKey(id)) return;
+
+    const rawIndex = raw.order !== undefined ? raw.order : raw.index !== undefined ? raw.index : raw.number;
+    const index =
+      typeof rawIndex === "number" && Number.isFinite(rawIndex)
+        ? rawIndex
+        : typeof rawIndex === "string" && rawIndex.trim()
+          ? rawIndex.trim()
+          : position + 1;
+
+    result.push({
+      kind: "item",
+      id,
+      href,
+      label: String(raw.label || raw.title || id || href),
+      index,
+      group: raw.group ? String(raw.group) : "",
+    });
+  });
+
+  return result.length ? result : defaultNavItems();
+}
+
+/**
+ * 拼接导航链接地址（显式 basePath，绝不读取 location.pathname）。
+ * @param {{href: string}} item
+ * @param {string} basePath
+ * @returns {string}
+ */
+function resolveNavHref(item, basePath) {
+  const href = item && typeof item.href === "string" ? item.href : "";
+  if (!href) return "#";
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/|#|\.{1,2}\/)/i.test(href)) return href;
+  return `${basePath}/${href}`;
+}
+
+/**
+ * 渲染侧栏导航（含可选分组标题），全部文本均 escapeHtml。
+ * @param {Array<Object>} navItems
+ * @param {string|null} activeNavId
+ * @param {string} basePath
+ * @param {any} progressMap
+ * @returns {string}
+ */
+function renderNavHtml(navItems, activeNavId, basePath, progressMap) {
+  const parts = [];
+  let lastGroup = "";
+
+  navItems.forEach((item) => {
+    if (item.kind === "group") {
+      if (item.label && item.label !== lastGroup) {
+        parts.push(`<div class="sidebar-group-title">${escapeHtml(item.label)}</div>`);
+        lastGroup = item.label;
+      }
+      return;
+    }
+
+    if (item.group && item.group !== lastGroup) {
+      parts.push(`<div class="sidebar-group-title">${escapeHtml(item.group)}</div>`);
+      lastGroup = item.group;
+    }
+
+    const status = statusFromProgress(progressMap, item.id);
+    const isActive = Boolean(activeNavId) && item.id === activeNavId;
+    const indexText =
+      typeof item.index === "number" ? String(item.index).padStart(2, "0") : String(item.index);
+
+    parts.push(`<a class="topic-nav-item${isActive ? " is-active" : ""}" href="${escapeHtml(
+      resolveNavHref(item, basePath)
+    )}"${isActive ? ' aria-current="page"' : ""}>
+        <span class="topic-nav-index">${escapeHtml(indexText)}</span>
+        <span class="topic-nav-label">${escapeHtml(item.label)}</span>
+        <span class="nav-dot ${navDotClass(status)}" data-topic-dot="${escapeHtml(
+          item.id
+        )}" title="${STATUS_LABEL[status]}"></span>
+      </a>`);
+  });
+
+  return parts.join("");
+}
+
+/**
+ * 规范化进度口径条目；默认仍为 TOPICS_CATALOG。
+ * @param {any} progressItems
+ * @returns {Array<{id: string}>}
+ */
+function normalizeProgressItems(progressItems) {
+  const list = Array.isArray(progressItems) && progressItems.length ? progressItems : TOPICS_CATALOG;
+  return list.map((item) => {
+    if (typeof item === "string") return { id: item };
+    if (!item || typeof item !== "object") return { id: "" };
+    return { id: item.id === null || item.id === undefined ? "" : String(item.id) };
+  });
 }
 
 /**
@@ -119,18 +352,29 @@ function ensureShell() {
 
 /**
  * 构建面包屑 HTML。
+ * @param {Array<string|{label: string, href?: string}>} breadcrumbs
+ * @param {string|null} activeNavId
+ * @param {string} homeHref
+ * @param {Array<Object>} navItems
  */
-function buildBreadcrumbHtml(breadcrumbs, activeTopicId, homeHref) {
+function buildBreadcrumbHtml(breadcrumbs, activeNavId, homeHref, navItems) {
   let crumbs = Array.isArray(breadcrumbs) ? breadcrumbs.slice() : [];
 
-  if (!crumbs.length && activeTopicId) {
-    const activeTopic = TOPICS_CATALOG.find((topic) => topic.id === activeTopicId);
-    if (activeTopic) crumbs = [{ label: activeTopic.title }];
+  if (!crumbs.length && activeNavId) {
+    const navItem = (navItems || []).find(
+      (entry) => entry.kind === "item" && entry.id === activeNavId
+    );
+    if (navItem) {
+      crumbs = [{ label: navItem.label }];
+    } else {
+      const activeTopic = TOPICS_CATALOG.find((topic) => topic.id === activeNavId);
+      if (activeTopic) crumbs = [{ label: activeTopic.title }];
+    }
   }
 
   if (!crumbs.length) return "";
 
-  const parts = [`<a href="${homeHref}">首页</a>`];
+  const parts = [`<a href="${escapeHtml(homeHref)}">首页</a>`];
   crumbs.forEach((crumb, index) => {
     const item = typeof crumb === "string" ? { label: crumb } : crumb || {};
     const label = escapeHtml(item.label || "");
@@ -153,14 +397,25 @@ function buildBreadcrumbHtml(breadcrumbs, activeTopicId, homeHref) {
 /**
  * 初始化页面骨架。
  *
+ * 新增参数均为可选，不传时保持 16 专题页 / 首页原行为：
+ *
  * @param {Object} [options]
- * @param {string|null} [options.activeTopicId=null]
+ * @param {string|null} [options.activeTopicId=null] 旧版当前专题 ID
  * @param {Array<string|{label: string, href?: string}>} [options.breadcrumbs=[]]
- * @param {string} [options.basePath="."]
+ * @param {string} [options.basePath="."] 显式相对仓库根目录的路径
  * @param {boolean} [options.showSidebar=true]
  * @param {string} [options.pageTitle=""]
  * @param {((lang: "py"|"js") => void)|null} [options.onLangChange=null]
  * @param {((theme: "light"|"dark") => void)|null} [options.onThemeChange=null]
+ * @param {Array<Object>|null} [options.navItems=null] 侧栏导航；默认 TOPICS_CATALOG 映射的 16 项
+ * @param {string|null} [options.activeNavId=null] 当前高亮项；默认等价 activeTopicId
+ * @param {Array<Object>|null} [options.progressItems=null] 进度口径条目；默认 TOPICS_CATALOG
+ * @param {(() => any)|null} [options.progressReader=null] 进度读取函数；默认 () => getState().topics
+ * @param {string|((summary: Object) => string)|null} [options.progressLabel=null]
+ *        字符串作为前缀（后接 X / N），函数返回完整文案；默认“已完成 X / 16”
+ * @param {string|null} [options.hot100Href=null] 顶栏 Hot 100 链接；
+ *        默认由显式 basePath 生成 `${basePath}/hot100/index.html`
+ * @param {boolean} [options.sidebarScrollToActive=false] 是否把当前项滚动到侧栏可视区
  * @returns {{ mainEl: HTMLElement|null, updateProgress: () => { completed: number, inProgress: number, total: number, percent: number } }}
  */
 export function initPageLayout(options = {}) {
@@ -174,21 +429,83 @@ export function initPageLayout(options = {}) {
   const onLangChange = typeof opts.onLangChange === "function" ? opts.onLangChange : null;
   const onThemeChange = typeof opts.onThemeChange === "function" ? opts.onThemeChange : null;
 
+  /* Hot 100 扩展参数（全部可选，默认值复刻旧行为） */
+  const customNav = Array.isArray(opts.navItems) && opts.navItems.length > 0;
+  const navItems = normalizeNavItems(opts.navItems);
+  const activeNavId =
+    opts.activeNavId === null || opts.activeNavId === undefined
+      ? activeTopicId
+      : String(opts.activeNavId);
+  const progressItems = normalizeProgressItems(opts.progressItems);
+  const progressReader =
+    typeof opts.progressReader === "function" ? opts.progressReader : () => getState().topics;
+  const progressLabelOption = opts.progressLabel;
+  const progressLabelFn =
+    typeof progressLabelOption === "function" ? progressLabelOption : null;
+  const progressLabelPrefix =
+    typeof progressLabelOption === "string" && progressLabelOption.trim()
+      ? progressLabelOption.trim()
+      : "已完成";
+  const hot100Href =
+    typeof opts.hot100Href === "string" && opts.hot100Href.trim()
+      ? opts.hot100Href.trim()
+      : `${basePath}/hot100/index.html`;
+  const sidebarScrollToActive = opts.sidebarScrollToActive === true;
+
   const homeHref = `${basePath}/index.html`;
   const state = getState();
   applyTheme(state.theme);
 
-  const summary = summarizeProgress(state, TOPICS_CATALOG);
+  /**
+   * 读取进度映射；reader 抛异常时优雅降级为空映射。
+   * @returns {any}
+   */
+  function readProgressMap() {
+    try {
+      return unwrapProgressMap(progressReader());
+    } catch (error) {
+      return {};
+    }
+  }
+
+  /**
+   * 生成进度文案；自定义函数异常时回退默认格式。
+   * @param {{completed: number, total: number}} summary
+   * @returns {string}
+   */
+  function formatProgressLabel(summary) {
+    if (progressLabelFn) {
+      try {
+        return String(progressLabelFn(summary));
+      } catch (error) {
+        return `已完成 ${summary.completed} / ${summary.total}`;
+      }
+    }
+    return `${progressLabelPrefix} ${summary.completed} / ${summary.total}`;
+  }
+
+  const summary = summarizeProgress(readProgressMap(), progressItems);
+  const sidebarTitleText = customNav ? "题目目录" : "专题目录";
 
   const menuButton = showSidebar
-    ? `<button class="btn btn-ghost btn-icon topbar-menu-btn" id="topbar-menu-btn" type="button" aria-label="打开专题目录" aria-controls="topic-sidebar" aria-expanded="false">${menuIcon()}</button>`
+    ? `<button class="btn btn-ghost btn-icon topbar-menu-btn" id="topbar-menu-btn" type="button" aria-label="打开${sidebarTitleText}" aria-controls="topic-sidebar" aria-expanded="false">${menuIcon()}</button>`
     : "";
+
+  const topbarLabelHtml = progressLabelFn
+    ? `<span class="progress-label" id="topbar-progress-label">${escapeHtml(
+        formatProgressLabel(summary)
+      )}</span>`
+    : `<span class="progress-label">${escapeHtml(
+        progressLabelPrefix
+      )} <span class="progress-value" id="topbar-progress-count">${summary.completed} / ${
+        summary.total
+      }</span></span>`;
 
   const topbarHtml = `
     <header class="topbar">
       <div class="topbar-inner">
         ${menuButton}
-        <a class="topbar-brand" href="${homeHref}" aria-label="算法重学指南首页">
+        <a class="topbar-brand" href="${escapeHtml(homeHref)}" aria-label="算法重学指南首页">
           <span class="topbar-logo">${logoSvg()}</span>
           <span>算法重学指南</span>
         </a>
@@ -197,16 +514,25 @@ export function initPageLayout(options = {}) {
         <div class="topbar-spacer"></div>
         <div class="topbar-actions">
           <div class="topbar-progress" title="整体学习进度">
-            <span class="progress-label">已完成 <span class="progress-value" id="topbar-progress-count">${summary.completed} / ${summary.total}</span></span>
+            ${topbarLabelHtml}
             <div class="progress-bar" role="progressbar" aria-label="整体学习进度" aria-valuemin="0" aria-valuemax="${summary.total}" aria-valuenow="${summary.completed}">
               <span class="progress-fill" id="topbar-progress-fill" style="width:${summary.percent}%"></span>
             </div>
           </div>
+          <a class="btn btn-ghost btn-sm topbar-hot100-link" href="${escapeHtml(
+            hot100Href
+          )}" aria-label="LeetCode Hot 100 题库" title="LeetCode Hot 100 题库">Hot 100</a>
           <div class="lang-switch" role="group" aria-label="代码语言切换">
-            <button type="button" data-lang="py" class="${state.codeLang === "py" ? "is-active" : ""}" aria-pressed="${state.codeLang === "py" ? "true" : "false"}">Python</button>
-            <button type="button" data-lang="js" class="${state.codeLang === "js" ? "is-active" : ""}" aria-pressed="${state.codeLang === "js" ? "true" : "false"}">JS</button>
+            <button type="button" data-lang="py" class="${
+              state.codeLang === "py" ? "is-active" : ""
+            }" aria-pressed="${state.codeLang === "py" ? "true" : "false"}">Python</button>
+            <button type="button" data-lang="js" class="${
+              state.codeLang === "js" ? "is-active" : ""
+            }" aria-pressed="${state.codeLang === "js" ? "true" : "false"}">JS</button>
           </div>
-          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="theme-toggle" aria-label="${state.theme === "dark" ? "切换到浅色主题" : "切换到深色主题"}" title="${state.theme === "dark" ? "切换到浅色主题" : "切换到深色主题"}">
+          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="theme-toggle" aria-label="${
+            state.theme === "dark" ? "切换到浅色主题" : "切换到深色主题"
+          }" title="${state.theme === "dark" ? "切换到浅色主题" : "切换到深色主题"}">
             ${themeIcon(state.theme)}
           </button>
         </div>
@@ -216,26 +542,17 @@ export function initPageLayout(options = {}) {
   let bodyHtml = "";
 
   if (showSidebar) {
-    const navLinksHtml = TOPICS_CATALOG.map((topic) => {
-      const entry = state.topics ? state.topics[topic.id] : null;
-      const status = entry && entry.status ? entry.status : "not-started";
-      const isActive = topic.id === activeTopicId;
-      return `<a class="topic-nav-item${isActive ? " is-active" : ""}" href="${basePath}/${topic.href}"${isActive ? ' aria-current="page"' : ""}>
-        <span class="topic-nav-index">${String(topic.order).padStart(2, "0")}</span>
-        <span class="topic-nav-label">${escapeHtml(topic.title)}</span>
-        <span class="nav-dot ${navDotClass(status)}" data-topic-dot="${topic.id}" title="${STATUS_LABEL[status]}"></span>
-      </a>`;
-    }).join("");
+    const navLinksHtml = renderNavHtml(navItems, activeNavId, basePath, readProgressMap());
 
-    const breadcrumbHtml = buildBreadcrumbHtml(breadcrumbs, activeTopicId, homeHref);
+    const breadcrumbHtml = buildBreadcrumbHtml(breadcrumbs, activeNavId, homeHref, navItems);
 
     bodyHtml = `
       <div class="lesson-layout">
-        <aside class="sidebar" id="topic-sidebar" aria-label="专题目录">
+        <aside class="sidebar" id="topic-sidebar" aria-label="${sidebarTitleText}">
           <div class="sidebar-header">
             <div class="sidebar-title">
-              <span>专题目录</span>
-              <button type="button" class="btn btn-ghost btn-icon btn-sm sidebar-close" id="sidebar-close" aria-label="关闭专题目录">${closeIcon()}</button>
+              <span>${sidebarTitleText}</span>
+              <button type="button" class="btn btn-ghost btn-icon btn-sm sidebar-close" id="sidebar-close" aria-label="关闭${sidebarTitleText}">${closeIcon()}</button>
             </div>
             <div class="sidebar-progress">
               <div class="progress-meta">
@@ -275,8 +592,8 @@ export function initPageLayout(options = {}) {
 
   /* ---------- 进度刷新 ---------- */
   function updateProgress() {
-    const freshState = getState();
-    const result = summarizeProgress(freshState, TOPICS_CATALOG);
+    const progressMap = readProgressMap();
+    const result = summarizeProgress(progressMap, progressItems);
 
     if (topbarCountEl) topbarCountEl.textContent = `${result.completed} / ${result.total}`;
     if (topbarFillEl) topbarFillEl.style.width = `${result.percent}%`;
@@ -286,15 +603,38 @@ export function initPageLayout(options = {}) {
     if (sidebarFillEl) sidebarFillEl.style.width = `${result.percent}%`;
     if (sidebarProgressEl) sidebarProgressEl.setAttribute("aria-valuenow", String(result.completed));
 
+    if (progressLabelFn) {
+      const topbarLabelEl = shell.querySelector("#topbar-progress-label");
+      if (topbarLabelEl) topbarLabelEl.textContent = formatProgressLabel(result);
+    }
+
     shell.querySelectorAll("[data-topic-dot]").forEach((dot) => {
-      const topicId = dot.getAttribute("data-topic-dot");
-      const entry = freshState.topics ? freshState.topics[topicId] : null;
-      const status = entry && entry.status ? entry.status : "not-started";
+      const navId = dot.getAttribute("data-topic-dot");
+      const status = statusFromProgress(progressMap, navId);
       dot.className = `nav-dot ${navDotClass(status)}`.trim();
       dot.setAttribute("title", STATUS_LABEL[status]);
     });
 
     return result;
+  }
+
+  /* ---------- 侧栏滚动到当前项 ---------- */
+  const sidebarNavEl = shell.querySelector(".sidebar-nav");
+  const activeNavLinkEl = sidebarNavEl
+    ? sidebarNavEl.querySelector(".topic-nav-item.is-active")
+    : null;
+
+  function scrollActiveIntoView() {
+    if (!sidebarScrollToActive || !activeNavLinkEl) return;
+    try {
+      activeNavLinkEl.scrollIntoView({ block: "nearest" });
+    } catch (error) {
+      try {
+        activeNavLinkEl.scrollIntoView();
+      } catch (innerError) {
+        /* 忽略不支持 scrollIntoView 的环境 */
+      }
+    }
   }
 
   /* ---------- 主题切换 ---------- */
@@ -352,6 +692,7 @@ export function initPageLayout(options = {}) {
       if (sidebarEl) sidebarEl.classList.add("is-open");
       if (backdropEl) backdropEl.classList.add("is-visible");
       if (menuBtnEl) menuBtnEl.setAttribute("aria-expanded", "true");
+      scrollActiveIntoView();
     };
 
     const closeSidebar = () => {
@@ -380,6 +721,14 @@ export function initPageLayout(options = {}) {
   }
 
   updateProgress();
+
+  if (sidebarScrollToActive) {
+    if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(scrollActiveIntoView);
+    } else {
+      scrollActiveIntoView();
+    }
+  }
 
   return { mainEl, updateProgress };
 }

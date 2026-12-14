@@ -12,6 +12,12 @@ import * as treeModule from "./tree.js";
 import * as graphModule from "./graph.js";
 import * as matrixDpModule from "./matrix-dp.js";
 import * as complexityChartModule from "./complexity-chart.js";
+import * as hashMapModule from "./hash-map.js";
+import * as intervalTimelineModule from "./interval-timeline.js";
+import * as matrixGridModule from "./matrix-grid.js";
+import * as hybridStructureModule from "./hybrid-structure.js";
+import * as lineChartModule from "./line-chart.js";
+import * as partitionSearchModule from "./partition-search.js";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -36,6 +42,12 @@ const RENDERERS = {
   graph: pickRenderer(graphModule),
   "matrix-dp": pickRenderer(matrixDpModule),
   "complexity-chart": pickRenderer(complexityChartModule),
+  "hash-map": pickRenderer(hashMapModule),
+  "interval-timeline": pickRenderer(intervalTimelineModule),
+  "matrix-grid": pickRenderer(matrixGridModule),
+  "hybrid-structure": pickRenderer(hybridStructureModule),
+  "line-chart": pickRenderer(lineChartModule),
+  "partition-search": pickRenderer(partitionSearchModule),
 };
 
 /** 常见别名（容错，不影响规范内的类型名） */
@@ -49,6 +61,34 @@ const TYPE_ALIASES = {
   dp: "matrix-dp",
   complexity: "complexity-chart",
   complexitychart: "complexity-chart",
+  hashmap: "hash-map",
+  hash_map: "hash-map",
+  hash: "hash-map",
+  buckets: "hash-map",
+  interval: "interval-timeline",
+  intervals: "interval-timeline",
+  intervaltimeline: "interval-timeline",
+  interval_timeline: "interval-timeline",
+  timeline: "interval-timeline",
+  matrix: "matrix-grid",
+  matrixgrid: "matrix-grid",
+  matrix_grid: "matrix-grid",
+  grid: "matrix-grid",
+  hybrid: "hybrid-structure",
+  hybridstructure: "hybrid-structure",
+  hybrid_structure: "hybrid-structure",
+  mixed: "hybrid-structure",
+  multistructure: "hybrid-structure",
+  line: "line-chart",
+  linechart: "line-chart",
+  line_chart: "line-chart",
+  curves: "line-chart",
+  partition: "partition-search",
+  partitionsearch: "partition-search",
+  partition_search: "partition-search",
+  median: "partition-search",
+  binarypartition: "partition-search",
+  binary_partition: "partition-search",
 };
 
 export const SUPPORTED_TYPES = Object.keys(RENDERERS);
@@ -115,13 +155,28 @@ function drawEmptyState(svgEl, title, hint) {
 
   const caption = createSvgNode("text", {
     x: 380,
-    y: 236,
+    y: 228,
     "text-anchor": "middle",
     "font-size": 11,
     class: "viz-panel-empty",
   });
-  caption.textContent = "支持类型：" + SUPPORTED_TYPES.join(" / ");
+  const perLine = Math.ceil(SUPPORTED_TYPES.length / 2);
+  const firstLine = SUPPORTED_TYPES.slice(0, perLine).join(" / ");
+  const secondLine = SUPPORTED_TYPES.slice(perLine).join(" / ");
+  caption.textContent = "支持类型：" + firstLine;
   svgEl.appendChild(caption);
+
+  if (secondLine) {
+    const captionMore = createSvgNode("text", {
+      x: 380,
+      y: 244,
+      "text-anchor": "middle",
+      "font-size": 11,
+      class: "viz-panel-empty",
+    });
+    captionMore.textContent = "另有：" + secondLine;
+    svgEl.appendChild(captionMore);
+  }
 }
 
 /**

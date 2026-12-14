@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode Hot 100 题库 · 算法重学指南</title>
+  <meta name="description" content="LeetCode Hot 100 交互式题库：100 道经典真题、17 个分类、4 轮训练路线、多段动画、交互式 SVG 图解与 Python/JS 双语代码。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 21l5-10 4 6 6-8' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script>
+    /* 在 CSS 加载前应用已保存主题，避免深色模式闪白。 */
+    try {
+      var savedState = JSON.parse(localStorage.getItem("algo_tutorial_state_v1") || "null");
+      if (savedState && savedState.theme === "dark") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch (error) {
+      /* localStorage 不可用时保持默认浅色 */
+    }
+  </script>
+  <link rel="stylesheet" href="../shared/css/tokens.css" />
+  <link rel="stylesheet" href="../shared/css/base.css" />
+  <link rel="stylesheet" href="../shared/css/hot100.css" />
+</head>
+<body>
+  <div id="app-shell"></div>
+
+  <script type="module">
+    import { mountHot100Hub } from "../shared/js/hot100-hub.js";
+    mountHot100Hub();
+  </script>
+</body>
+</html>

@@ -515,3 +515,813 @@ html[data-theme="dark"] rect.viz-badge {
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   11. HOT100 新增 6 个渲染器（只追加，不覆盖上方既有规则）
+   hash-map / interval-timeline / matrix-grid / hybrid-structure /
+   line-chart / partition-search
+   ========================================================================== */
+
+/* ---------- 11.1 hash-map ---------- */
+.viz-hash-stat > rect {
+  fill: var(--bg-subtle);
+  stroke: var(--border-color);
+  stroke-width: 1;
+  transition: fill 0.25s ease, stroke 0.25s ease;
+}
+
+.viz-hash-stat-label {
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+
+.viz-hash-stat-value {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.viz-hash-hint,
+.viz-hash-hot-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+
+.viz-hash-hot-label {
+  fill: var(--accent);
+  font-weight: 700;
+}
+
+.viz-hash-probe-chip > rect {
+  fill: var(--state-bg, var(--bg-subtle));
+  stroke: var(--state-border, var(--border-color));
+  stroke-width: 1.2;
+  transition: fill 0.25s ease, stroke 0.25s ease;
+}
+
+.viz-hash-probe-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.viz-hash-probe-arrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+.viz-hash-panel-box {
+  fill: var(--bg-subtle);
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.viz-hash-capacity-track {
+  fill: var(--border-color);
+  opacity: 0.7;
+}
+
+.viz-hash-capacity-fill {
+  fill: var(--accent);
+}
+
+.viz-hash-count-bar {
+  fill: var(--algo-window-fill);
+  stroke: none;
+  transition: width 0.25s ease;
+}
+
+.viz-hash-count-label {
+  font-size: 10.5px;
+  fill: var(--text-secondary);
+}
+
+.viz-hash-count-label.state-active {
+  fill: var(--algo-active-border);
+  font-weight: 700;
+}
+
+.viz-hash-count-label.state-swap {
+  fill: var(--algo-swap-border);
+}
+
+.viz-hash-count-label.state-done {
+  fill: var(--algo-done-border);
+}
+
+.viz-hash-count-label.state-error {
+  fill: var(--algo-error-border);
+}
+
+.viz-hash-count-value {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.viz-hash-bucket {
+  cursor: pointer;
+}
+
+.viz-hash-bucket-box {
+  fill: var(--bg-subtle);
+  stroke: var(--state-border, var(--border-color));
+  stroke-width: 1.4;
+  transition: fill 0.25s ease, stroke 0.25s ease, filter 0.25s ease;
+}
+
+.viz-hash-bucket.is-hot {
+  filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.55));
+}
+
+.viz-hash-bucket.is-hot .viz-hash-bucket-box,
+.viz-hash-bucket.is-highlighted .viz-hash-bucket-box {
+  stroke: var(--accent);
+  stroke-width: 2.1;
+}
+
+.viz-hash-bucket-head {
+  stroke: var(--border-color);
+  stroke-width: 1;
+  opacity: 0.8;
+}
+
+.viz-hash-bucket-key {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.viz-hash-bucket-count {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-muted);
+}
+
+.viz-hash-hot-dot {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.viz-hash-probe-badge {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.viz-hash-probe-badge-text {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.viz-hash-empty {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-muted);
+}
+
+.viz-hash-chain {
+  stroke: var(--state-stroke, var(--algo-idle-border));
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke 0.25s ease;
+}
+
+.viz-hash-chain-dot {
+  fill: var(--state-stroke, var(--algo-idle-border));
+  stroke: none;
+}
+
+.viz-hash-pill {
+  cursor: pointer;
+}
+
+.viz-hash-pill-box {
+  fill: var(--state-bg, var(--algo-idle-bg));
+  stroke: var(--state-border, var(--algo-idle-border));
+  stroke-width: 1.2;
+  transition: fill 0.25s ease, stroke 0.25s ease, filter 0.25s ease;
+}
+
+.viz-hash-pill-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-primary);
+  pointer-events: none;
+}
+
+.viz-hash-pill.is-highlighted .viz-hash-pill-box {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.5));
+}
+
+.viz-hash-collision-ring {
+  fill: none;
+  stroke: var(--algo-error-border);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* ---------- 11.2 interval-timeline ---------- */
+.viz-interval-lane-title {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--text-secondary);
+}
+
+.viz-interval-track {
+  stroke: var(--border-color);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.65;
+  fill: none;
+}
+
+.viz-interval-bar {
+  cursor: pointer;
+}
+
+.viz-interval-bar-box {
+  fill: var(--state-bg, var(--algo-idle-bg));
+  stroke: var(--state-border, var(--algo-idle-border));
+  stroke-width: 1.5;
+  transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+}
+
+.viz-interval-bar[data-overlap="contained"] .viz-interval-bar-box {
+  stroke-dasharray: 4 3;
+}
+
+.viz-interval-bar[data-overlap="separate"] .viz-interval-bar-box {
+  opacity: 0.88;
+}
+
+.viz-interval-bar-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-primary);
+  pointer-events: none;
+}
+
+.viz-interval-coverage-box {
+  fill: var(--algo-window-fill);
+  stroke: var(--algo-window-stroke);
+  stroke-width: 1;
+  opacity: 0.8;
+  transition: x 0.25s ease, y 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+.viz-interval-coverage-count {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  fill: var(--text-secondary);
+}
+
+.viz-interval-sweep {
+  cursor: ew-resize;
+}
+
+.viz-interval-sweep-line {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+  fill: none;
+}
+
+.viz-interval-sweep-head {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.viz-interval-sweep-tag {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.viz-interval-sweep-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+/* ---------- 11.3 matrix-grid ---------- */
+.viz-matrix-stat {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+
+.viz-matrix-cell {
+  cursor: pointer;
+}
+
+.viz-matrix-cell-box {
+  transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+}
+
+.viz-matrix-layer {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.3;
+  stroke-dasharray: 6 4;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.viz-matrix-path {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 4 3;
+  fill: none;
+  opacity: 0.9;
+}
+
+.viz-matrix-order-badge {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.viz-matrix-order-text {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.viz-matrix-arrow {
+  stroke-dasharray: 4 3;
+}
+
+.viz-matrix-rot {
+  cursor: pointer;
+}
+
+.viz-matrix-rot-path {
+  fill: none;
+  stroke: var(--state-stroke, var(--algo-swap-border));
+  stroke-width: 1.8;
+  stroke-dasharray: 5 3;
+}
+
+.viz-matrix-rot-head {
+  fill: var(--state-stroke, var(--algo-swap-border));
+  stroke: none;
+}
+
+.viz-matrix-rot-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-secondary);
+}
+
+.viz-matrix-mark {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-muted);
+}
+
+.viz-matrix-mark.state-active {
+  fill: var(--algo-active-border);
+  font-weight: 700;
+}
+
+.viz-matrix-mark.state-swap {
+  fill: var(--algo-swap-border);
+  font-weight: 700;
+}
+
+.viz-matrix-mark.state-done {
+  fill: var(--algo-done-border);
+  font-weight: 700;
+}
+
+.viz-matrix-panel-box {
+  fill: var(--bg-subtle);
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.viz-matrix-panel-label {
+  font-size: 10.5px;
+  fill: var(--text-secondary);
+}
+
+.viz-matrix-panel-label.state-active {
+  fill: var(--algo-active-border);
+  font-weight: 700;
+}
+
+.viz-matrix-panel-label.state-error {
+  fill: var(--algo-error-border);
+}
+
+.viz-matrix-panel-value {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  fill: var(--text-primary);
+}
+
+/* ---------- 11.4 hybrid-structure ---------- */
+.viz-hybrid-panel-box {
+  fill: var(--bg-surface);
+  stroke: var(--border-color);
+  stroke-width: 1.2;
+}
+
+.viz-hybrid-head {
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.viz-hybrid-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.viz-hybrid-badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-muted);
+}
+
+.viz-hybrid-op-box {
+  fill: var(--state-bg, var(--bg-subtle));
+  stroke: var(--state-border, var(--border-color));
+  stroke-width: 1.2;
+}
+
+.viz-hybrid-op-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text-primary);
+}
+
+.viz-hybrid-chip {
+  cursor: pointer;
+}
+
+.viz-hybrid-chip-box {
+  fill: var(--state-bg, var(--algo-idle-bg));
+  stroke: var(--state-border, var(--algo-idle-border));
+  stroke-width: 1.3;
+  transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+}
+
+.viz-hybrid-chip-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-primary);
+  pointer-events: none;
+}
+
+.viz-hybrid-item-badge {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  fill: var(--text-muted);
+  pointer-events: none;
+}
+
+.viz-hybrid-node {
+  cursor: pointer;
+}
+
+.viz-hybrid-node-label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  fill: var(--text-primary);
+  pointer-events: none;
+}
+
+.viz-hybrid-edge {
+  stroke-dasharray: 4 3;
+}
+
+.viz-hybrid-link {
+  pointer-events: none;
+}
+
+.viz-hybrid-link-path {
+  fill: none;
+  stroke: var(--state-stroke, var(--accent));
+  stroke-width: 1.8;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+
+.viz-hybrid-link-head {
+  fill: var(--state-stroke, var(--accent));
+  stroke: none;
+}
+
+.viz-hybrid-link-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-secondary);
+}
+
+/* ---------- 11.5 line-chart ---------- */
+.viz-chart-legend-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--text-secondary);
+}
+
+.viz-chart-legend-swatch {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.viz-chart-area-box {
+  fill: var(--state-bg, var(--algo-window-fill));
+  stroke: var(--state-border, var(--algo-window-stroke));
+  stroke-width: 1;
+  opacity: 0.28;
+  transition: opacity 0.25s ease;
+}
+
+.viz-chart-area-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-secondary);
+}
+
+.viz-chart-bar {
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+.viz-chart-bar:hover {
+  opacity: 0.85;
+}
+
+.viz-chart-line {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.viz-chart-point {
+  cursor: pointer;
+}
+
+.viz-chart-point-dot {
+  fill: var(--state-bg, var(--algo-idle-bg));
+  stroke: var(--state-border, var(--algo-idle-border));
+  stroke-width: 2;
+  transition: fill 0.25s ease, stroke 0.25s ease, filter 0.25s ease;
+}
+
+.viz-chart-point:hover .viz-chart-point-dot,
+.viz-chart-point:focus-visible .viz-chart-point-dot {
+  stroke: var(--accent);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.55));
+}
+
+.viz-chart-point.state-active .viz-chart-point-dot {
+  filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.55));
+}
+
+.viz-chart-point.state-swap .viz-chart-point-dot {
+  filter: drop-shadow(0 0 4px rgba(249, 115, 22, 0.55));
+}
+
+.viz-chart-point-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-secondary);
+  pointer-events: none;
+}
+
+.viz-chart-segment-line {
+  stroke: var(--state-stroke, var(--accent));
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+  fill: none;
+}
+
+.viz-chart-segment-guide {
+  stroke: var(--state-stroke, var(--accent));
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.4;
+  fill: none;
+}
+
+.viz-chart-segment-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-secondary);
+}
+
+.viz-chart-annotation-dot {
+  fill: var(--state-bg, var(--bg-surface));
+  stroke: var(--state-border, var(--accent));
+  stroke-width: 1.5;
+}
+
+.viz-chart-annotation-line {
+  stroke: var(--state-stroke, var(--accent));
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  fill: none;
+}
+
+.viz-chart-annotation-text {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-secondary);
+}
+
+/* ---------- 11.6 partition-search ---------- */
+.viz-partition-lane-title {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  fill: var(--text-secondary);
+}
+
+.viz-partition-half.is-left {
+  fill: var(--accent-soft);
+  stroke: none;
+  opacity: 0.6;
+}
+
+.viz-partition-half.is-right {
+  fill: var(--bg-subtle);
+  stroke: none;
+  opacity: 0.7;
+}
+
+.viz-partition-cell {
+  cursor: pointer;
+}
+
+.viz-partition-cell.is-candidate {
+  filter: drop-shadow(0 0 5px rgba(249, 115, 22, 0.6));
+}
+
+.viz-partition-candidate-ring {
+  fill: none;
+  stroke: var(--algo-swap-border);
+  stroke-width: 2;
+  stroke-dasharray: 4 2;
+  pointer-events: none;
+}
+
+.viz-partition-invalid {
+  pointer-events: none;
+}
+
+.viz-partition-invalid-mark {
+  stroke: var(--algo-error-border);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.viz-partition-range {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.viz-partition-range-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-muted);
+}
+
+.viz-partition-cut {
+  cursor: ew-resize;
+}
+
+.viz-partition-cut-line {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  fill: none;
+}
+
+.viz-partition-cut-head {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.viz-partition-cut-tag {
+  fill: var(--bg-surface);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.viz-partition-cut-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--accent);
+}
+
+.viz-partition-summary {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-muted);
+}
+
+.viz-partition-candidate-box {
+  fill: var(--state-bg, var(--bg-subtle));
+  stroke: var(--state-border, var(--border-color));
+  stroke-width: 1.2;
+}
+
+.viz-partition-candidate-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.viz-partition-formula-box {
+  fill: var(--bg-subtle);
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.viz-partition-formula-accent {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.viz-partition-formula .viz-formula {
+  font-size: 11.5px;
+  fill: var(--text-primary);
+}
+
+/* ---------- 11.7 新增图元的统一过渡 / 可点击提示 ---------- */
+.viz-hash-bucket-box,
+.viz-hash-pill-box,
+.viz-hash-stat > rect,
+.viz-hash-probe-chip > rect,
+.viz-interval-bar-box,
+.viz-interval-coverage-box,
+.viz-matrix-cell-box,
+.viz-matrix-rot-path,
+.viz-hybrid-panel-box,
+.viz-hybrid-chip-box,
+.viz-hybrid-link-path,
+.viz-chart-area-box,
+.viz-chart-bar,
+.viz-chart-point-dot,
+.viz-partition-cell-box,
+.viz-partition-candidate-box {
+  transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease,
+              filter 0.25s ease, x 0.25s ease, y 0.25s ease,
+              width 0.25s ease, height 0.25s ease;
+}
+
+.viz-svg [data-hotspot] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.viz-svg [data-draggable] {
+  cursor: ew-resize;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viz-hash-bucket-box,
+  .viz-hash-pill-box,
+  .viz-hash-stat > rect,
+  .viz-hash-probe-chip > rect,
+  .viz-interval-bar-box,
+  .viz-interval-coverage-box,
+  .viz-matrix-cell-box,
+  .viz-matrix-rot-path,
+  .viz-hybrid-panel-box,
+  .viz-hybrid-chip-box,
+  .viz-hybrid-link-path,
+  .viz-chart-area-box,
+  .viz-chart-bar,
+  .viz-chart-point-dot,
+  .viz-partition-cell-box,
+  .viz-partition-candidate-box {
+    transition: none !important;
+  }
+}

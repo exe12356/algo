@@ -1,11 +1,12 @@
 /* ==========================================================================
-   storage.js — 本地学习状态持久化（单一 localStorage Key）
-   Key: algo_tutorial_state_v1
+   storage.js — 本地学习状态持久化（主 localStorage Key）
+   Key: MAIN_STORAGE_KEY（见 storage-keys.js）
    结构: { theme, codeLang, predictMode, lastTopicId, topics }
    所有 localStorage 读写均包裹 try/catch，隐私模式或存储被禁用时优雅降级。
+   Hot 100 独立进度由 hot100-storage.js 管理，本模块只在全局重置时清除它。
    ========================================================================== */
 
-const STORAGE_KEY = "algo_tutorial_state_v1";
+import { HOT100_STORAGE_KEY, MAIN_STORAGE_KEY } from "./storage-keys.js";
 
 const VALID_STATUSES = ["not-started", "in-progress", "completed"];
 const VALID_THEMES = ["light", "dark"];
@@ -35,6 +36,22 @@ function getStorage() {
     return window.localStorage;
   } catch (error) {
     return null;
+  }
+}
+
+/**
+ * 安全移除指定 Key；失败时静默返回 false。
+ * @param {string} key
+ * @returns {boolean}
+ */
+function removeStorageItem(key) {
+  try {
+    const storage = getStorage();
+    if (!storage) return false;
+    storage.removeItem(key);
+    return true;
+  } catch (error) {
+    return false;
   }
 }
 
@@ -119,7 +136,7 @@ function readState() {
     const storage = getStorage();
     if (!storage) return createDefaultState();
 
-    const raw = storage.getItem(STORAGE_KEY);
+    const raw = storage.getItem(MAIN_STORAGE_KEY);
     if (!raw) return createDefaultState();
 
     return normalizeState(JSON.parse(raw));
@@ -137,7 +154,7 @@ function writeState(state) {
   try {
     const storage = getStorage();
     if (!storage) return false;
-    storage.setItem(STORAGE_KEY, JSON.stringify(state));
+    storage.setItem(MAIN_STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch (error) {
     return false;
@@ -326,8 +343,8 @@ export function getLastVisitedTopicId() {
 }
 
 /**
- * 清空全部学习进度（专题状态、访问记录、测验得分、上次专题），
- * 但保留主题、代码语言与“预测下一步”偏好。
+ * 清空全部学习进度（专题状态、访问记录、测验得分、上次专题）
+ * 并移除 Hot 100 进度，但保留主题、代码语言与“预测下一步”偏好。
  * @returns {Object} 重置后的完整状态
  */
 export function resetAllProgress() {
@@ -335,5 +352,6 @@ export function resetAllProgress() {
   state.topics = {};
   state.lastTopicId = null;
   writeState(state);
+  removeStorageItem(HOT100_STORAGE_KEY);
   return state;
 }

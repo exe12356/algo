@@ -226,3 +226,26 @@ A：进度保存在浏览器本地 `localStorage`，清理浏览器数据、使�
    - 在 HTTP(S) 环境下还会探测实际可访问的 `index.html` 并自动修正目标，同时显示明确的跳转提示。
 4. **主题与进度**：站点使用 `localStorage` 的 `algo_tutorial_state_v1` 保存主题、语言与学习进度；同域名同路径下刷新、重新部署都不会丢失。
 5. **自定义域名**：如需绑定自定义域名，在 **Settings → Pages → Custom domain** 中配置，并在仓库根目录添加 `CNAME` 文件（内容为域名）；本站的相对路径写法同样兼容。
+
+---
+
+## 八、LeetCode Hot 100 扩展（100 道真题）
+
+> 原 16 专题保持冻结；Hot 100 的完整规格见 `HOT100_SPEC.md`。
+
+### 入口与目录
+
+- 题库首页：`hot100/index.html`（首页 Hero 主按钮“开始刷 Hot 100”直达）
+- 逐题页：`hot100/problem.html?id=lc0001`（`id` 为 `lc` + 4 位题号）
+- 内容加载清单：`hot100/data/manifest.js`（100 个 ID 显式映射到静态动态导入，不一次加载全部题目）
+- 题目数据：`hot100/data/lcXXXX.js`（每题一个 ES Module）
+- 共享模块：`shared/js/hot100-catalog.js`、`shared/js/hot100-storage.js`、`shared/js/hot100-hub.js`、`shared/js/hot100-runner.js`、`shared/js/hot100-figure.js`
+- 样式：`shared/css/hot100.css`
+
+### 使用说明
+
+1. 题库首页提供 17 个分类、4 个训练轮次（R1 线性与矩阵 / R2 结构与遍历 / R3 搜索与决策 / R4 DP、贪心与技巧）的路线图。
+2. 筛选栏支持分类、难度、学习状态、关键词与“仅看未完成”；筛选偏好会写入 `algo_hot100_state_v1.filters`，刷新后恢复。
+3. 进度面板与每题卡片展示完成状态与自测得分；“继续上次刷题”会回到最近访问的题目。
+4. Hot 100 进度使用独立 Key `algo_hot100_state_v1`；题库底部“重置 Hot 100 进度”只清空题库进度，首页“重置学习进度”会同时清空 16 专题与 Hot 100 进度，但保留主题与语言偏好。
+5. 与 16 专题一致，仍然必须通过 HTTP 静态服务器访问（不能 `file://` 双击打开），且无任何外部依赖、无 CDN。
